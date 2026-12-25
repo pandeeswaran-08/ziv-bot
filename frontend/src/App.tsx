@@ -16,6 +16,7 @@ const VoiceModeScreen = lazy(() =>
   import('./screens/VoiceModeScreen').then((m) => ({ default: m.VoiceModeScreen }))
 );
 const MusicScreen = lazy(() => import('./screens/MusicScreen').then((m) => ({ default: m.MusicScreen })));
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((m) => ({ default: m.ProfileScreen })));
 
 function RouteFallback() {
   return (
@@ -83,6 +84,14 @@ function AppRoutes() {
           element={
             <RequireAuth>
               <MusicScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <RequireAuth>
+              <ProfileScreen />
             </RequireAuth>
           }
         />

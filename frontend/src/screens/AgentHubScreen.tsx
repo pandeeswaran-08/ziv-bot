@@ -7,7 +7,7 @@ import { useAuth } from '../components/AuthContext';
 
 export function AgentHubScreen() {
   const { isDark, toggleTheme } = useTheme();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [rippleKey, setRippleKey] = useState(0);
 
   return (
@@ -26,14 +26,13 @@ export function AgentHubScreen() {
               {isDark ? 'light_mode' : 'dark_mode'}
             </span>
           </button>
-          <button
-            type="button"
-            aria-label={`Sign out (${user?.name ?? 'Account'})`}
-            onClick={signOut}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant transition-colors duration-state-change hover:text-error hover:bg-surface-container-high"
+          <Link
+            to="/profile"
+            aria-label={`Profile (${user?.name ?? 'Account'})`}
+            className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant transition-colors duration-state-change hover:text-primary hover:bg-surface-container-high"
           >
-            <span className="material-symbols-outlined text-title-md">logout</span>
-          </button>
+            <span className="material-symbols-outlined text-title-md">person</span>
+          </Link>
         </div>
       </header>
 
