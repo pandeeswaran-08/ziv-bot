@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MiniParticleAvatar } from '../components/MiniParticleAvatar';
 import { BottomNav } from '../components/BottomNav';
+import { API_BASE_URL } from '../services/apiConfig';
 
 interface ChatMessage {
   id: string;
@@ -112,12 +113,8 @@ export function ChatScreen() {
       }, 900)
     );
 
-    const apiBase =
-      (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
-      'http://127.0.0.1:8000';
-
     try {
-      const res = await fetch(`${apiBase}/api/v1/chat/message`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/chat/message`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

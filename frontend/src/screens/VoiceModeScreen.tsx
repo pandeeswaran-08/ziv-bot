@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type AgentStateId, ParticleBust } from '../components/ParticleBust';
 import { nativeBridge } from '../services/nativeBridge';
+import { API_BASE_URL } from '../services/apiConfig';
 
 type VoiceSubState = 'listening' | 'voice' | 'speaking' | 'asleep';
 
@@ -26,12 +27,8 @@ export function VoiceModeScreen() {
     setVoiceState('voice');
     setTranscript(`"${clean}"`);
 
-    const apiBase =
-      (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
-      'http://127.0.0.1:8000';
-
     try {
-      const res = await fetch(`${apiBase}/api/v1/voice/respond`, {
+      const res = await fetch(`${API_BASE_URL}/api/v1/voice/respond`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ transcript: clean, language: 'en-IN' }),

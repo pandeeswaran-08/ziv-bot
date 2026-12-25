@@ -1,57 +1,72 @@
 # ZIV Mini — Personal Assistant
 
-Cleanly separated full-stack repository with **React + TypeScript** (`frontend/`), **Python FastAPI** (`backend/`), and **Kotlin Android WebView** (`android/`).
+Your personal assistant for Android & Web — featuring Daily Routine & Screen Time tracking, Monthly Expense visualization, Alarms with phone songs, Notes, Library, Spotify-style Music Player, Day/Night mode, Chat, and Voice Mode.
+
+## Download Android App (APK)
+
+[![Download ZIV Mini APK](https://img.shields.io/badge/Download-ZIV%20Mini%20APK-FFB870?style=for-the-badge&logo=android&logoColor=2C1600)](https://github.com/pandeeswaran-08/ziv-bot/raw/main/releases/ziv-mini-debug.apk)
+
+- **Direct Download:** [ziv-mini-debug.apk](https://github.com/pandeeswaran-08/ziv-bot/raw/main/releases/ziv-mini-debug.apk)
+- **Live Backend:** https://ziv-bot.onrender.com ([Health](https://ziv-bot.onrender.com/health) · [Docs](https://ziv-bot.onrender.com/docs))
+
+> All features **except Chat & Voice** work completely offline on your phone.
+
+### Install via ADB
+```powershell
+adb install -r releases/ziv-mini-debug.apk
+```
+
+---
 
 ## Project Structure
 
 ```text
 .
-├── frontend/     # React + TypeScript + Vite web app (offline-ready except Chat/Voice)
-├── backend/      # Python FastAPI backend (Auth, Groq Chat, Gemini Voice, SQLite/PostgreSQL)
-├── android/      # Kotlin native Android WebView shell (Alarm, Screen Time, Voice, Storage)
-├── releases/     # Prebuilt Android debug APK
-└── render.yaml   # Render.com Blueprint for backend deployment
+├── frontend/     # React + TypeScript + Vite web app
+├── backend/      # Python FastAPI backend (deployed on Render)
+├── android/      # Kotlin native Android WebView app
+├── releases/     # Prebuilt Android APKs (ziv-mini-debug.apk)
+├── render.yaml   # Render.com Blueprint config
+└── README.md
 ```
 
-## 1. Run Frontend (Web App)
+## Features
 
+- **Home:** Interactive 3D particle centerpiece with Day / Night mode.
+- **Chat:** Real-time replies with Thinking animation (powered by `ziv-bot.onrender.com`).
+- **Voice Mode:** Speech input/output with live replies (`en-IN` / `ta-IN`).
+- **Daily:**
+  - **Routine:** Habit checklist, edit/delete, streak badges, SVG progress ring, weekly chart, and Android **Screen Time** monitor.
+  - **Alarm:** Schedule alarms with songs picked directly from your phone.
+  - **Monthly:** 6-month expense bar chart, category breakdown, and budget tracker.
+  - **Tasks:** Edit, confirm, and track daily tasks.
+- **Notes & Library:** Search, checklists, file attachment, and offline auto-save.
+- **Music Player:** Local phone/PC song playback, equalizer bars, shuffle/repeat, volume, and favorites.
+- **Account:** Sign in / Sign up with profile photo & banner upload.
+
+## Local Development
+
+### Frontend
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Production build:
-```powershell
-npm run build
-```
-
-## 2. Run Backend (Local)
-
+### Backend
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
-# Add JWT_SECRET_KEY, GROQ_API_KEY, and GEMINI_API_KEY in backend/.env
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## 3. Deploy Backend on Render.com
-
-1. Push this repository to GitHub.
-2. In [Render Dashboard](https://dashboard.render.com/), click **New → Blueprint** and select `pandeeswaran-08/ziv-bot`.
-3. Render automatically reads [render.yaml](render.yaml) (`rootDir: backend`).
-4. Set these secret Environment Variables in Render:
-   - `GROQ_API_KEY`
-   - `GEMINI_API_KEY`
-   - `CORS_ORIGINS` (e.g., `https://your-web-app.com,https://appassets.androidplatform.net`)
-5. Deploy! Health check endpoint: `/health`.
-
-After deployment, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` when building `frontend/`.
-
-## 4. Android Debug APK
-
-- **Build:** Run `gradle assembleDebug` inside `android/` (automatically syncs `frontend/dist`).
-- **Output:** `android/app/build/outputs/apk/debug/app-debug.apk`
+### Rebuild Android APK
+```powershell
+cd frontend
+npm run build
+cd ..\android
+gradle assembleDebug --no-daemon
+```
