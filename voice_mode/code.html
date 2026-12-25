@@ -1,0 +1,424 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voice Mode — Aether</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFB870',
+        'on-primary': '#2C1600',
+        'primary-container': '#4A2800',
+        'on-primary-container': '#FFDCBE',
+        'secondary': '#E6C09D',
+        'on-secondary': '#2B1702',
+        'secondary-container': '#2A241E',
+        'on-secondary-container': '#EDE0D8',
+        'tertiary': '#82D1EF',
+        'on-tertiary': '#001F28',
+        'tertiary-container': '#003544',
+        'on-tertiary-container': '#B8EAFF',
+        'error': '#FFB4AB',
+        'on-error': '#410002',
+        'error-container': '#690005',
+        'on-error-container': '#FFDAD6',
+        'success': '#6EE7B7',
+        'on-success': '#022C22',
+        'background': '#050507',
+        'on-background': '#F4F4F5',
+        'surface': '#09090B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#050507',
+        'surface-container-low': '#111114',
+        'surface-container': '#18181C',
+        'surface-container-high': '#222228',
+        'surface-container-highest': '#2C2C34',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#71717A',
+        'outline-variant': '#27272A',
+        'inverse-surface': '#F4F4F5',
+        'inverse-on-surface': '#09090B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.05px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Hubot+Sans:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-background text-on-surface flex flex-col justify-between relative overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Shell Header -->
+    <header class="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-md bg-background/80 backdrop-blur-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Aether</span>
+        <span id="voice-state-badge" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-tertiary" data-design-text-token="label-sm">
+          VOICE
+        </span>
+      </div>
+      <button id="speaker-toggle-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle speaker output" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container-high">
+        <span class="material-symbols-outlined text-title-md">volume_up</span>
+      </button>
+    </header>
+
+    <!-- Main Full-Screen Voice Experience -->
+    <main class="flex-1 flex flex-col justify-between px-page-margin pb-gutter-lg gap-gutter-lg">
+      <!-- Live WebGL Particle Bust in Voice / Listening / Speaking Mode -->
+      <section aria-label="Voice particle figure" class="relative flex-1 min-h-[360px] flex items-center justify-center rounded-xl bg-surface-container-lowest overflow-hidden">
+        <canvas id="voice-canvas" aria-hidden="true" class="absolute inset-0 w-full h-full"></canvas>
+        <div id="voice-slot" class="relative w-full h-[320px] pointer-events-none"></div>
+      </section>
+
+      <!-- Live Transcript & Mode Controls -->
+      <section aria-label="Live transcript" class="flex flex-col gap-gutter-md">
+        <div class="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span id="transcript-speaker" class="font-label text-label-sm text-tertiary" data-design-text-token="label-sm">LIVE TRANSCRIPT</span>
+            <span id="voice-timer" class="font-label text-label-sm text-on-surface-variant tabular-nums" data-design-text-token="label-sm">00:18</span>
+          </div>
+          <p id="transcript-text" class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            &#34;Move my 3 PM design sync to tomorrow morning and summarize the Q4 notes.&#34;
+          </p>
+        </div>
+
+        <!-- Voice Sub-State Switcher -->
+        <div role="radiogroup" aria-label="Voice mode state" class="grid grid-cols-4 gap-gutter-sm">
+          <button type="button" data-voice-state="listening" class="voice-mode-pill rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-gutter-sm font-label text-label-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">Listen</span>
+          </button>
+          <button type="button" data-voice-state="voice" aria-pressed="true" class="voice-mode-pill rounded-full bg-surface-container-highest border border-tertiary text-tertiary py-gutter-sm font-label text-label-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">Voice</span>
+          </button>
+          <button type="button" data-voice-state="speaking" class="voice-mode-pill rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-gutter-sm font-label text-label-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">Speak</span>
+          </button>
+          <button type="button" data-voice-state="asleep" class="voice-mode-pill rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-gutter-sm font-label text-label-sm transition-colors duration-state-change">
+            <span data-design-text-token="label-sm">Mute</span>
+          </button>
+        </div>
+
+        <!-- Primary Mic & End Controls -->
+        <div class="flex items-center justify-center gap-gutter-xl pt-gutter-xs">
+          <a href="../agent-hub/AgentHub.html" aria-label="Return to text hub" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md">keyboard</span>
+          </a>
+
+          <button id="mic-main-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" aria-label="Toggle active microphone" class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary text-on-primary transition-transform duration-state-change active:scale-95">
+            <span id="mic-main-icon" class="material-symbols-outlined text-headline-lg" style="font-variation-settings: &#39;FILL&#39; 1;">mic</span>
+          </button>
+
+          <a href="../task-feed/TaskFeed.html" aria-label="Open task feed" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md">checklist</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared Bottom Navigation -->
+  </div>
+
+  <script>
+    (function () {
+      function mulberry(seed) {
+        let a = seed;
+        return () => {
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const clamp01 = (x) => Math.min(1, Math.max(0, x));
+      const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+      function smooth(a, b, x) { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+      function smoothMax(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; }
+      function normalize(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+
+      const BUST_TOP = 1, BUST_BOTTOM = -1.1, BUST_LIFT = 0.05, NECK = 0.16, SHOULDER = 1.0, COLLAR = -0.1;
+      function section(y) {
+        const t = (y - 0.5) / 0.5;
+        let hx = 0, hz = 0;
+        if (Math.abs(t) < 1) { const c = Math.sqrt(1 - t * t); hx = 0.37 * c * (1 + 0.3 * t); hz = 0.42 * c * (1 + 0.2 * t); }
+        let bx = 0, bz = 0;
+        if (y < 0.3) {
+          const slope = NECK + (COLLAR - y) * 1.9;
+          bx = -smoothMax(-smoothMax(NECK, slope, 0.16), -SHOULDER, 0.3);
+          bz = NECK + 0.14 * smooth(COLLAR, COLLAR - 0.5, y);
+        }
+        return { rx: smoothMax(hx, bx, 0.03), rz: smoothMax(hz, bz, 0.03), cz: -0.03 + 0.07 * smooth(-0.1, 0.25, y), n: 2 + 0.6 * smooth(COLLAR - 0.05, COLLAR - 0.55, y) };
+      }
+      function bustPoint(y, theta) {
+        const { rx, rz, cz, n } = section(y);
+        const c = Math.cos(theta), s = Math.sin(theta), e = 2 / n;
+        return [rx * Math.sign(c) * Math.abs(c) ** e, y, cz + rz * Math.sign(s) * Math.abs(s) ** e];
+      }
+      function buildBust(count) {
+        const rand = mulberry(7), STEPS = 450, dy = (BUST_TOP - BUST_BOTTOM) / STEPS, cdf = new Float32Array(STEPS);
+        let total = 0;
+        for (let i = 0; i < STEPS; i++) {
+          const a = section(BUST_TOP - i * dy), b = section(BUST_TOP - (i + 1) * dy);
+          total += (a.rx + a.rz + b.rx + b.rz) * Math.hypot(dy, (b.rx + b.rz - a.rx - a.rz) / 2);
+          cdf[i] = total;
+        }
+        const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), EPS = 0.004;
+        for (let i = 0; i < count; i++) {
+          const pick = rand() * total;
+          let lo = 0, hi = STEPS - 1;
+          while (lo < hi) { const mid = (lo + hi) >> 1; if (cdf[mid] < pick) lo = mid + 1; else hi = mid; }
+          const y = BUST_TOP - (lo + rand()) * dy;
+          const { rx, rz } = section(y), big = Math.max(rx, rz) || 1;
+          let theta = 0;
+          for (let tries = 0; tries < 12; tries++) {
+            theta = rand() * Math.PI * 2;
+            if (rand() * big <= Math.hypot(rx * Math.sin(theta), rz * Math.cos(theta))) break;
+          }
+          const p = bustPoint(y, theta), a = bustPoint(y, theta + EPS), b = bustPoint(y, theta - EPS), c = bustPoint(y + EPS, theta), d = bustPoint(y - EPS, theta);
+          const tu = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tv = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+          let n = normalize([tu[1] * tv[2] - tu[2] * tv[1], tu[2] * tv[0] - tu[0] * tv[2], tu[0] * tv[1] - tu[1] * tv[0]]);
+          if (p[0] * n[0] + (Math.max(0, y - 0.5) + 0.05) * n[1] + (p[2] - section(y).cz) * n[2] < 0) n = [-n[0], -n[1], -n[2]];
+          p[1] += BUST_LIFT;
+          pos.set(p, i * 3); nor.set(n, i * 3);
+        }
+        return { pos, nor };
+      }
+
+      const VERT = `
+        attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aSeed;
+        uniform vec2 uCenter; uniform vec2 uScale; uniform float uSize; uniform float uTime;
+        uniform vec2 uBody; uniform vec2 uHead; uniform float uRoll;
+        uniform float uListen; uniform float uVoice; uniform float uSpeak; uniform float uSleep;
+        uniform float uLevel; uniform float uDensity;
+        varying float vAlpha;
+        const float CAMERA = 5.0; const float CHIN = ${BUST_LIFT.toFixed(3)};
+        vec3 turn(vec3 v, vec2 by) {
+          float cy = cos(by.x), sy = sin(by.x), cp = cos(by.y), sp = sin(by.y);
+          vec3 a = vec3(cy * v.x + sy * v.z, v.y, -sy * v.x + cy * v.z);
+          return vec3(a.x, cp * a.y - sp * a.z, sp * a.y + cp * a.z);
+        }
+        void main() {
+          vec3 n0 = normalize(aNor + 0.0001);
+          float hy = aPos.y - CHIN, head = smoothstep(0.08, 0.26, hy), front = smoothstep(0.0, 0.6, n0.z);
+          float glow = 0.0, lift = 0.0;
+          glow += uListen * head * front * 0.16;
+
+          float heard = distance(vec3(abs(aPos.x), aPos.yz), vec3(0.34, CHIN + 0.5, 0.0));
+          float spread = pow(0.5 + 0.5 * sin(heard * 26.0 - uTime * 6.0), 4.0) * exp(-heard * 0.9);
+          float entry = exp(-heard * heard * 40.0);
+          glow += uVoice * (spread * (1.1 + uLevel * 1.5) + entry * (0.4 + uLevel * 0.9));
+          lift += uVoice * spread * uLevel * 0.08;
+
+          float babble = abs(sin(uTime * 7.0) * sin(uTime * 2.3 + 1.0)) * (0.6 + 0.4 * sin(uTime * 13.0));
+          float wave = (0.01 + 0.075 * babble * abs(sin(aPos.x * 46.0 + uTime * 9.0))) * max(0.0, 1.0 - abs(aPos.x / 0.21));
+          glow += uSpeak * step(abs(aPos.y - (CHIN + 0.3)), wave) * front * 1.3;
+
+          vec3 home = aPos * (1.0 + uSleep * 0.012 * sin(uTime * 1.2));
+          vec3 drift = vec3(sin(uTime * (0.5 + aSeed.x) + aSeed.y * 6.283), cos(uTime * (0.4 + aSeed.y) + aSeed.z * 6.283), sin(uTime * (0.45 + aSeed.z) + aSeed.x * 6.283));
+          vec3 p = home + drift * 0.007 + n0 * lift;
+
+          float bend = smoothstep(-0.05, 0.3, hy);
+          vec3 pivot = vec3(0.0, CHIN + 0.02, 0.0);
+          p = turn(p - pivot, uHead * bend);
+          vec3 n = turn(n0, uHead * bend);
+          float cr = cos(uRoll * bend), sr = sin(uRoll * bend);
+          p = vec3(cr * p.x - sr * p.y, sr * p.x + cr * p.y, p.z) + pivot;
+          n = vec3(cr * n.x - sr * n.y, sr * n.x + cr * n.y, n.z);
+          p = turn(p, uBody); n = turn(n, uBody);
+
+          float persp = CAMERA / (CAMERA - p.z);
+          gl_Position = vec4(uCenter + p.xy * persp * uScale, 0.0, 1.0);
+
+          vec3 toCamera = normalize(vec3(-p.xy, CAMERA - p.z));
+          float facing = dot(n, toCamera);
+          float rim = pow(1.0 - clamp(abs(facing), 0.0, 1.0), 2.4);
+          float key = max(dot(n, normalize(vec3(-0.5, 0.8, 0.55))), 0.0);
+          float bounce = max(dot(n, normalize(vec3(0.0, -0.85, 0.5))), 0.0);
+          float light = 0.07 + 0.45 * key * key + 1.1 * rim + 0.7 * pow(bounce, 3.0);
+          light *= 1.0 - 0.3 * uVoice;
+          light += glow;
+          light *= mix(1.0, 0.3 + 0.14 * sin(uTime * 1.2), uSleep);
+          light *= mix(0.1, 1.0, smoothstep(-0.2, 0.15, facing));
+          light *= smoothstep(-1.0, -0.3, aPos.y);
+          light *= 0.85 + 0.15 * sin(uTime * 1.3 + aSeed.x * 40.0);
+          light *= uDensity;
+          gl_PointSize = max(1.0, uSize * (0.8 + 0.7 * light) * persp * (0.75 + 0.5 * aSeed.y));
+          vAlpha = clamp(light, 0.0, 1.0);
+        }
+      `;
+      const FRAG = `precision mediump float; varying float vAlpha; void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.25, d) * vAlpha; gl_FragColor = vec4(a, a, a, a); }`;
+
+      const canvas = document.getElementById("voice-canvas");
+      const slot = document.getElementById("voice-slot");
+      let voiceState = "voice";
+
+      const gl = canvas.getContext("webgl", { alpha: true, antialias: false, premultipliedAlpha: true });
+      if (gl) {
+        const compile = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; };
+        const prog = gl.createProgram();
+        gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+        gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const count = 20000;
+        const bust = buildBust(count);
+        const seed = new Float32Array(count * 3);
+        for (let i = 0; i < count * 3; i++) seed[i] = Math.random();
+        const attr = (n, d) => { const b = gl.createBuffer(), l = gl.getAttribLocation(prog, n); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 3, gl.FLOAT, false, 0, 0); };
+        attr("aPos", bust.pos); attr("aNor", bust.nor); attr("aSeed", seed);
+
+        const u = (n) => gl.getUniformLocation(prog, n);
+        const uCenter = u("uCenter"), uScale = u("uScale"), uSize = u("uSize"), uTime = u("uTime");
+        const uBody = u("uBody"), uHead = u("uHead"), uRoll = u("uRoll");
+        const uListen = u("uListen"), uVoice = u("uVoice"), uSpeak = u("uSpeak"), uSleep = u("uSleep");
+        const uLevel = u("uLevel"), uDensity = u("uDensity");
+
+        gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+
+        let frame = { width: 390, height: 360, cx: 195, cy: 180, unit: 140 }, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const measure = () => {
+          const c = canvas.getBoundingClientRect(), s = slot.getBoundingClientRect();
+          if (!c.width || !c.height) return;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(c.width * dpr); canvas.height = Math.round(c.height * dpr);
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          frame = { width: c.width, height: c.height, cx: s.left - c.left + s.width / 2, cy: s.top - c.top + s.height / 2, unit: s.height / 2.25 };
+        };
+        new ResizeObserver(measure).observe(canvas); measure();
+
+        const POSE = {
+          listening: { pitch: 0.16, roll: 0 },
+          voice: { pitch: 0.05, roll: 0.12 },
+          speaking: { pitch: 0, roll: 0 },
+          asleep: { pitch: 0.34, roll: 0.1 }
+        };
+        let time = 0, last = performance.now(), wL = 0, wV = 1, wSp = 0, wSl = 0, pitch = 0.05, roll = 0.12, loud = 0;
+
+        function tick(now) {
+          const dt = Math.min(0.033, (now - last) / 1000); last = now; time += dt;
+          const ease = Math.min(1, dt * 3);
+          wL += ((voiceState === "listening" ? 1 : 0) - wL) * ease;
+          wV += ((voiceState === "voice" ? 1 : 0) - wV) * ease;
+          wSp += ((voiceState === "speaking" ? 1 : 0) - wSp) * ease;
+          wSl += ((voiceState === "asleep" ? 1 : 0) - wSl) * ease;
+          const p = POSE[voiceState] || POSE.voice;
+          pitch += (p.pitch - pitch) * ease; roll += (p.roll - roll) * ease;
+
+          const phrase = Math.max(0, Math.sin(time * 1.3)) ** 0.4;
+          const syllable = 0.5 + 0.5 * Math.sin(time * 17 + Math.sin(time * 5.3) * 2);
+          const heard = voiceState === "voice" ? 0.15 + 0.55 * phrase * syllable : 0;
+          loud += (heard - loud) * Math.min(1, dt * 10);
+
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform2f(uCenter, (frame.cx / frame.width) * 2 - 1, 1 - (frame.cy / frame.height) * 2);
+          gl.uniform2f(uScale, (frame.unit * 2) / frame.width, (frame.unit * 2) / frame.height);
+          gl.uniform1f(uSize, Math.max(1, frame.unit * 0.0058) * dpr);
+          gl.uniform1f(uDensity, clamp((frame.unit / 150) ** 0.9, 0.25, 1));
+          gl.uniform1f(uTime, time);
+          gl.uniform2f(uHead, 0, pitch);
+          gl.uniform2f(uBody, Math.sin(time * 0.4) * 0.04, Math.sin(time * 0.31) * 0.02);
+          gl.uniform1f(uRoll, roll);
+          gl.uniform1f(uListen, wL); gl.uniform1f(uVoice, wV); gl.uniform1f(uSpeak, wSp); gl.uniform1f(uSleep, wSl);
+          gl.uniform1f(uLevel, loud);
+          gl.drawArrays(gl.POINTS, 0, count);
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      const badge = document.getElementById("voice-state-badge");
+      const transcriptText = document.getElementById("transcript-text");
+      const transcripts = {
+        listening: "\"Move my 3 PM design sync to tomorrow morning and summarize the Q4 notes.\"",
+        voice: "Hearing audio input — ear rings pulsing with live speech cadence.",
+        speaking: "\"Moved to 09:30 tomorrow. I've attached the 3-point Q4 summary to the invite.\"",
+        asleep: "Microphone muted. Tap the mic button to resume listening."
+      };
+
+      function setVoiceMode(next) {
+        voiceState = next;
+        badge.textContent = next.toUpperCase();
+        transcriptText.textContent = transcripts[next] || transcripts.voice;
+        document.querySelectorAll(".voice-mode-pill").forEach((btn) => {
+          const active = btn.dataset.voiceState === next;
+          btn.setAttribute("aria-pressed", String(active));
+          btn.className = active
+            ? "voice-mode-pill rounded-full bg-surface-container-highest border border-tertiary text-tertiary py-gutter-sm font-label text-label-sm transition-colors duration-state-change"
+            : "voice-mode-pill rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-gutter-sm font-label text-label-sm transition-colors duration-state-change";
+        });
+      }
+
+      document.querySelectorAll(".voice-mode-pill").forEach((btn) => {
+        btn.addEventListener("click", () => setVoiceMode(btn.dataset.voiceState));
+      });
+
+      document.getElementById("mic-main-btn").addEventListener("click", () => {
+        setVoiceMode(voiceState === "listening" ? "speaking" : voiceState === "speaking" ? "voice" : "listening");
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,182 @@
+export interface PlatformInfo {
+  platform: 'android' | 'web';
+  sdkInt?: number;
+  release?: string;
+  manufacturer?: string;
+  model?: string;
+  userAgent?: string;
+}
+
+export interface AppVersionInfo {
+  versionName: string;
+  versionCode: number;
+}
+
+export interface NetworkStatusInfo {
+  connected: boolean;
+  transport: string;
+}
+
+export interface ZivNativeEvent {
+  type: string;
+  requestId?: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface ZivNativeBridge {
+  isAndroidApp(): boolean;
+  getAppVersion(): string;
+  getPlatformInfo(): string;
+  getNetworkStatus(): string;
+  startListening?(requestId: string, languageTag: string): void;
+  stopListening?(requestId: string): void;
+  speak?(requestId: string, text: string, languageTag: string): void;
+  stopSpeaking?(requestId: string): void;
+  pickPdf?(requestId: string): void;
+  saveToken?(requestId: string, key: string, value: string): void;
+  readToken?(requestId: string, key: string): void;
+  clearToken?(requestId: string, key: string): void;
+  showTestNotification?(requestId: string, title: string, body: string): void;
+}
+
+declare global {
+  interface Window {
+    ZivNative?: ZivNativeBridge;
+    onZivNativeEvent?: (event: ZivNativeEvent) => void;
+  }
+}
+
+type EventListener = (event: ZivNativeEvent) => void;
+const listeners = new Set<EventListener>();
+
+if (typeof window !== 'undefined') {
+  window.onZivNativeEvent = (event: ZivNativeEvent) => {
+    listeners.forEach((fn) => fn(event));
+  };
+}
+
+let reqSeq = 0;
+function nextRequestId(prefix = 'ziv'): string {
+  reqSeq += 1;
+  return `${prefix}-${Date.now()}-${reqSeq}`;
+}
+
+function safeJsonParse<T>(raw: string | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export const nativeBridge = {
+  subscribe(listener: EventListener): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+
+  isAndroidApp(): boolean {
+    return Boolean(window.ZivNative?.isAndroidApp?.());
+  },
+
+  getAppVersion(): AppVersionInfo {
+    if (this.isAndroidApp() && window.ZivNative?.getAppVersion) {
+      return safeJsonParse<AppVersionInfo>(window.ZivNative.getAppVersion(), {
+        versionName: '0.2.0-phase2',
+        versionCode: 1,
+      });
+    }
+    return { versionName: 'web-preview', versionCode: 0 };
+  },
+
+  getPlatformInfo(): PlatformInfo {
+    if (this.isAndroidApp() && window.ZivNative?.getPlatformInfo) {
+      return safeJsonParse<PlatformInfo>(window.ZivNative.getPlatformInfo(), {
+        platform: 'android',
+      });
+    }
+    return {
+      platform: 'web',
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+    };
+  },
+
+  getNetworkStatus(): NetworkStatusInfo {
+    if (this.isAndroidApp() && window.ZivNative?.getNetworkStatus) {
+      return safeJsonParse<NetworkStatusInfo>(window.ZivNative.getNetworkStatus(), {
+        connected: navigator.onLine,
+        transport: 'unknown',
+      });
+    }
+    return {
+      connected: typeof navigator !== 'undefined' ? navigator.onLine : true,
+      transport: 'browser',
+    };
+  },
+
+  startListening(languageTag = 'en-IN'): string {
+    const requestId = nextRequestId('stt');
+    window.ZivNative?.startListening?.(requestId, languageTag);
+    return requestId;
+  },
+
+  stopListening(): string {
+    const requestId = nextRequestId('stt-stop');
+    window.ZivNative?.stopListening?.(requestId);
+    return requestId;
+  },
+
+  speak(text: string, languageTag = 'en-IN'): string {
+    const requestId = nextRequestId('tts');
+    if (this.isAndroidApp() && window.ZivNative?.speak) {
+      window.ZivNative.speak(requestId, text, languageTag);
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = languageTag;
+      window.speechSynthesis.speak(utter);
+    }
+    return requestId;
+  },
+
+  stopSpeaking(): string {
+    const requestId = nextRequestId('tts-stop');
+    if (this.isAndroidApp() && window.ZivNative?.stopSpeaking) {
+      window.ZivNative.stopSpeaking(requestId);
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    return requestId;
+  },
+
+  pickPdf(): string {
+    const requestId = nextRequestId('pdf');
+    window.ZivNative?.pickPdf?.(requestId);
+    return requestId;
+  },
+
+  saveToken(key: string, value: string): string {
+    const requestId = nextRequestId('tok-save');
+    window.ZivNative?.saveToken?.(requestId, key, value);
+    return requestId;
+  },
+
+  readToken(key: string): string {
+    const requestId = nextRequestId('tok-read');
+    window.ZivNative?.readToken?.(requestId, key);
+    return requestId;
+  },
+
+  clearToken(key: string): string {
+    const requestId = nextRequestId('tok-clear');
+    window.ZivNative?.clearToken?.(requestId, key);
+    return requestId;
+  },
+
+  showTestNotification(title = 'ZIV Assistant', body = 'Local notification test'): string {
+    const requestId = nextRequestId('notif');
+    window.ZivNative?.showTestNotification?.(requestId, title, body);
+    return requestId;
+  },
+};

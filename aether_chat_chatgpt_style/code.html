@@ -1,0 +1,692 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aether Chat (ChatGPT Style) — Aether</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFB870',
+        'on-primary': '#2C1600',
+        'primary-container': '#4A2800',
+        'on-primary-container': '#FFDCBE',
+        'secondary': '#E6C09D',
+        'on-secondary': '#2B1702',
+        'secondary-container': '#2A241E',
+        'on-secondary-container': '#EDE0D8',
+        'tertiary': '#82D1EF',
+        'on-tertiary': '#001F28',
+        'tertiary-container': '#003544',
+        'on-tertiary-container': '#B8EAFF',
+        'error': '#FFB4AB',
+        'on-error': '#410002',
+        'error-container': '#690005',
+        'on-error-container': '#FFDAD6',
+        'success': '#6EE7B7',
+        'on-success': '#022C22',
+        'background': '#050507',
+        'on-background': '#F4F4F5',
+        'surface': '#09090B',
+        'on-surface': '#F4F4F5',
+        'surface-container-lowest': '#050507',
+        'surface-container-low': '#111114',
+        'surface-container': '#18181C',
+        'surface-container-high': '#222228',
+        'surface-container-highest': '#2C2C34',
+        'on-surface-variant': '#A1A1AA',
+        'outline': '#71717A',
+        'outline-variant': '#27272A',
+        'inverse-surface': '#F4F4F5',
+        'inverse-on-surface': '#09090B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Hubot Sans"', 'sans-serif'],
+        'headline': ['"Hubot Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.05px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&amp;family=Hubot+Sans:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased">
+  <div class="min-h-[884px] w-full bg-background text-on-surface flex flex-col relative overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- ChatGPT-Style Top Bar -->
+    <header class="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-md bg-background/90 backdrop-blur-md border-b border-outline-variant/50">
+      <button id="sidebar-open-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Open chat history" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant transition-colors duration-state-change hover:bg-surface-container-high">
+        <span class="material-symbols-outlined text-title-md">menu</span>
+      </button>
+
+      <div class="relative">
+        <button id="model-pill-btn" type="button" aria-expanded="false" aria-controls="model-dropdown" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container border border-outline-variant px-gutter-md py-gutter-xs hover:bg-surface-container-high transition-colors duration-state-change">
+          <span id="model-pill-name" class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Aether RAG</span>
+          <span id="model-pill-tier" class="font-label text-label-sm text-primary" data-design-text-token="label-sm">4o</span>
+          <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">keyboard_arrow_down</span>
+        </button>
+
+        <div id="model-dropdown" hidden class="absolute left-1/2 -translate-x-1/2 mt-gutter-sm w-60 rounded-lg bg-surface-container border border-outline-variant p-gutter-xs flex flex-col gap-gutter-xs z-30">
+          <button type="button" data-model-name="Aether RAG" data-model-tier="4o" class="model-option w-full text-left rounded-md bg-surface-container-high px-gutter-md py-gutter-sm flex items-center justify-between">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aether RAG 4o</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Balanced vector + tool retrieval</span>
+            </div>
+            <span class="material-symbols-outlined text-body-md text-primary">check</span>
+          </button>
+          <button type="button" data-model-name="Aether Deep" data-model-tier="R1" class="model-option w-full text-left rounded-md px-gutter-md py-gutter-sm flex items-center justify-between hover:bg-surface-container-high">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aether Deep R1</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Multi-hop document synthesis</span>
+            </div>
+          </button>
+          <button type="button" data-model-name="Aether Fast" data-model-tier="mini" class="model-option w-full text-left rounded-md px-gutter-md py-gutter-sm flex items-center justify-between hover:bg-surface-container-high">
+            <div class="flex flex-col">
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aether Fast mini</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Low-latency quick lookups</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs">
+        <button id="new-chat-btn" type="button" aria-label="New chat" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant transition-colors duration-state-change hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-title-md">edit_square</span>
+        </button>
+        <a href="../agent-hub/AgentHub.html" aria-label="Back to Particle Hub" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant transition-colors duration-state-change hover:text-on-surface hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-title-md">blur_on</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Slide-Over Chat History & Knowledge Sidebar (ChatGPT Mobile Drawer) -->
+    <aside id="history-drawer" hidden aria-label="Chat history" class="fixed inset-0 z-30 flex">
+      <div id="drawer-backdrop" class="fixed inset-0 bg-background/75 backdrop-blur-sm"></div>
+      <div class="relative z-10 w-[290px] max-w-[82vw] min-h-[884px] bg-surface-container-low border-r border-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+        <div class="flex flex-col gap-gutter-lg">
+          <div class="flex items-center justify-between">
+            <span class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Aether</span>
+            <button id="sidebar-close-btn" type="button" aria-label="Close history" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container">
+              <span class="material-symbols-outlined text-title-md">close</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant px-gutter-sm" data-design-text-token="label-sm">TODAY</span>
+            <button type="button" class="drawer-chat-item w-full text-left rounded-lg bg-surface-container px-gutter-md py-gutter-sm font-body text-body-md text-on-surface">
+              <span data-design-text-token="body-md">Q4 launch blockers &amp; sync</span>
+            </button>
+            <button type="button" class="drawer-chat-item w-full text-left rounded-lg px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface">
+              <span data-design-text-token="body-md">Morning inbox triage</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant px-gutter-sm" data-design-text-token="label-sm">YESTERDAY</span>
+            <button type="button" class="drawer-chat-item w-full text-left rounded-lg px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface">
+              <span data-design-text-token="body-md">Competitor pricing scan</span>
+            </button>
+            <button type="button" class="drawer-chat-item w-full text-left rounded-lg px-gutter-md py-gutter-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface">
+              <span data-design-text-token="body-md">Q4 expense reconciliation</span>
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-outline-variant">
+            <span class="font-label text-label-sm text-on-surface-variant px-gutter-sm" data-design-text-token="label-sm">INDEXED KNOWLEDGE</span>
+            <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">description</span>
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Q4_Roadmap.pdf</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs">
+              <span class="material-symbols-outlined text-body-md text-tertiary" aria-hidden="true">notes</span>
+              <span class="font-body text-body-sm text-on-surface" data-design-text-token="body-sm">Meeting_Notes.md</span>
+            </div>
+          </div>
+        </div>
+
+        <a href="../task-feed/TaskFeed.html" class="flex items-center justify-between rounded-lg bg-surface-container border border-outline-variant px-gutter-md py-gutter-sm hover:border-primary transition-colors">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">checklist</span>
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Autonomous Tasks</span>
+          </div>
+          <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">3</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main ChatGPT Conversation Thread -->
+    <main class="flex-1 flex flex-col px-page-margin py-gutter-lg gap-gutter-lg">
+
+      <!-- Empty / New Chat State (shown when New Chat is tapped) -->
+      <section id="empty-chat-view" hidden aria-label="New chat" class="flex-1 flex flex-col items-center justify-center gap-gutter-lg py-gutter-xl">
+        <div class="w-24 h-24 rounded-full bg-surface-container-lowest border border-outline-variant overflow-hidden flex items-center justify-center">
+          <canvas id="empty-particle-canvas" aria-hidden="true" class="w-full h-full"></canvas>
+        </div>
+        <h1 class="font-headline text-headline-md text-on-surface text-center" data-design-text-token="headline-md">
+          What can I help with?
+        </h1>
+        <div class="w-full flex flex-col gap-gutter-sm">
+          <button type="button" data-starter="Summarize Q4 launch blockers from Q4_Roadmap.pdf" class="starter-card w-full text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-md hover:border-primary transition-colors flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Summarize Q4 launch blockers</span>
+            <span class="material-symbols-outlined text-body-md text-primary" aria-hidden="true">arrow_forward</span>
+          </button>
+          <button type="button" data-starter="Move my 14:00 design sync to tomorrow morning" class="starter-card w-full text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-md hover:border-primary transition-colors flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Reschedule my 14:00 design sync</span>
+            <span class="material-symbols-outlined text-body-md text-tertiary" aria-hidden="true">arrow_forward</span>
+          </button>
+          <button type="button" data-starter="Draft a 3-bullet executive update from Meeting_Notes.md" class="starter-card w-full text-left rounded-lg bg-surface-container border border-outline-variant p-gutter-md hover:border-primary transition-colors flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Draft executive update from notes</span>
+            <span class="material-symbols-outlined text-body-md text-secondary" aria-hidden="true">arrow_forward</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Conversation Thread -->
+      <section id="chat-thread" aria-label="Conversation" class="flex-1 flex flex-col gap-gutter-lg">
+
+        <!-- User Turn 1 -->
+        <div class="flex justify-end">
+          <div class="max-w-[85%] rounded-xl bg-surface-container-high border border-outline-variant px-gutter-lg py-gutter-md">
+            <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              Summarize Q4 launch blockers and move my 14:00 design sync.
+            </p>
+          </div>
+        </div>
+
+        <!-- Assistant Turn 1 (ChatGPT Clean Full-Width Layout + Live Mini Particle Avatar) -->
+        <article class="flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant overflow-hidden flex-shrink-0">
+                <canvas id="mini-particle-canvas" aria-hidden="true" class="w-full h-full"></canvas>
+              </div>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aether</span>
+            </div>
+            <button id="toggle-trace-btn" type="button" aria-expanded="false" aria-controls="rag-trace-panel" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-primary hover:bg-surface-container-high transition-colors">
+              <span data-design-text-token="label-sm">Searched 2 sources · 1.4s</span>
+              <span class="material-symbols-outlined text-body-sm" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+
+          <!-- Collapsible Agentic RAG Reasoning Trace -->
+          <div id="rag-trace-panel" hidden class="rounded-lg bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">search</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Vector Search: 4 passages in Q4_Roadmap.pdf</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-body-sm text-tertiary" aria-hidden="true">event_available</span>
+              <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Calendar Tool: Moved 14:00 sync to 09:30 tomorrow</span>
+            </div>
+          </div>
+
+          <!-- Structured ChatGPT-Style Response -->
+          <div class="flex flex-col gap-gutter-sm pl-gutter-xs">
+            <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+              Here is the current status from your indexed workspace docs and calendar:
+            </p>
+            <ul class="flex flex-col gap-gutter-sm list-disc pl-gutter-lg">
+              <li class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                <span class="font-semibold text-on-surface">API latency sign-off:</span> Final load-test threshold for the Jan 14 release is pending QA sign-off by Friday.
+              </li>
+              <li class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+                <span class="font-semibold text-on-surface">14:00 Design Sync moved:</span> Rescheduled to tomorrow at 09:30 with the 3-point Q4 summary attached.
+              </li>
+            </ul>
+
+            <!-- Grounded Citation Chips -->
+            <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs">
+              <span class="rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-primary" data-design-text-token="label-sm">
+                Q4_Roadmap.pdf · p.4
+              </span>
+              <span class="rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-tertiary" data-design-text-token="label-sm">
+                Meeting_Notes.md · #3
+              </span>
+            </div>
+
+            <!-- ChatGPT Message Action Row -->
+            <div class="flex items-center gap-gutter-xs pt-gutter-xs">
+              <button id="copy-msg-btn" type="button" aria-label="Copy response" class="inline-flex items-center gap-gutter-xs px-gutter-xs h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-body-md">content_copy</span>
+                <span id="copy-msg-label" hidden class="font-label text-label-sm text-primary" data-design-text-token="label-sm">Copied</span>
+              </button>
+              <button type="button" data-feedback="up" aria-label="Good response" aria-pressed="false" class="feedback-btn inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-body-md">thumb_up</span>
+              </button>
+              <button type="button" data-feedback="down" aria-label="Bad response" aria-pressed="false" class="feedback-btn inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-body-md">thumb_down</span>
+              </button>
+              <a href="../voice-mode/VoiceMode.html" aria-label="Read aloud in Voice Mode" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-body-md">volume_up</span>
+              </a>
+              <button id="regen-btn" type="button" aria-label="Regenerate response" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">
+                <span class="material-symbols-outlined text-body-md">refresh</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </section>
+    </main>
+
+    <!-- ChatGPT Sticky Bottom Composer (Matching Reference Prompt Box) -->
+    <footer class="sticky bottom-0 z-20 bg-background/90 backdrop-blur-md px-page-margin pt-gutter-xs pb-gutter-md flex flex-col gap-gutter-xs">
+      <!-- Progressive Disclosure: Attach & RAG Sources Sheet -->
+      <div id="chat-attach-drawer" hidden class="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm mb-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">ATTACH KNOWLEDGE OR TOOL</span>
+          <a href="../knowledge-base/KnowledgeBase.html" class="font-label text-label-sm text-primary hover:underline" data-design-text-token="label-sm">Manage Base</a>
+        </div>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" data-attach-source="Q4_Roadmap.pdf" aria-pressed="true" class="attach-chip inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-highest border border-primary text-primary px-gutter-sm py-gutter-xs font-label text-label-sm">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">description</span>
+            <span data-design-text-token="label-sm">Q4_Roadmap.pdf</span>
+          </button>
+          <button type="button" data-attach-source="Meeting_Notes.md" aria-pressed="true" class="attach-chip inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-highest border border-primary text-primary px-gutter-sm py-gutter-xs font-label text-label-sm">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">notes</span>
+            <span data-design-text-token="label-sm">Meeting_Notes.md</span>
+          </button>
+          <button type="button" data-attach-source="Web Grounding" aria-pressed="false" class="attach-chip inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm">
+            <span class="material-symbols-outlined text-body-sm" aria-hidden="true">public</span>
+            <span data-design-text-token="label-sm">Web Grounding</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="chat-prompt-form" class="rounded-xl bg-surface-container border border-outline-variant px-gutter-lg pt-gutter-md pb-gutter-sm flex flex-col gap-gutter-sm focus-within:border-primary transition-colors duration-state-change">
+        <label class="w-full">
+          <span class="sr-only font-label text-label-lg" data-design-text-token="label-lg">Message</span>
+          <input id="chat-prompt-input" type="text" placeholder="Message Aether..." class="w-full bg-transparent border-0 p-0 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+        </label>
+
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <button id="chat-add-btn" type="button" aria-label="Attach file or source" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md">add</span>
+            </button>
+            <button id="chat-tools-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-high px-gutter-sm py-gutter-xs text-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">tune</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">RAG</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <a href="../voice-mode/VoiceMode.html" aria-label="Switch to voice mode" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md">mic</span>
+            </a>
+            <button id="chat-send-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="submit" aria-label="Send message" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-highest text-on-surface hover:bg-primary hover:text-on-primary transition-colors duration-state-change ease-state-change active:scale-95">
+              <span class="material-symbols-outlined text-title-md">arrow_upward</span>
+            </button>
+          </div>
+        </div>
+      </form>
+      <p class="font-label text-label-sm text-on-surface-variant text-center" data-design-text-token="label-sm">
+        Aether can make mistakes. Verify cited sources.
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      // Mini WebGL Particle Avatar Engine
+      function mountMiniParticleBust(canvasId) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return null;
+        const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
+        if (!gl) return null;
+
+        let seed = 42;
+        const rand = () => {
+          seed = (seed + 0x6d2b79f5) | 0;
+          let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+
+        const count = 900;
+        const pos = new Float32Array(count * 3);
+        const nor = new Float32Array(count * 3);
+        for (let i = 0; i < count; i++) {
+          const y = -0.9 + rand() * 1.9;
+          const a = rand() * Math.PI * 2;
+          let rx = 0.35, rz = 0.38;
+          if (y > 0.0) {
+            const t = (y - 0.5) / 0.5;
+            const c = Math.sqrt(Math.max(0, 1 - t * t));
+            rx = 0.37 * c * (1 + 0.25 * t);
+            rz = 0.42 * c * (1 + 0.15 * t);
+          } else {
+            const u = Math.min(1, (-y) / 0.8);
+            rx = 0.16 + 0.72 * u;
+            rz = 0.16 + 0.22 * u;
+          }
+          const x = rx * Math.cos(a);
+          const z = rz * Math.sin(a);
+          pos[i * 3] = x;
+          pos[i * 3 + 1] = y - 0.05;
+          pos[i * 3 + 2] = z;
+          const l = Math.hypot(x, y * 0.2, z) || 1;
+          nor[i * 3] = x / l;
+          nor[i * 3 + 1] = (y * 0.2) / l;
+          nor[i * 3 + 2] = z / l;
+        }
+
+        const vs = `
+          attribute vec3 aPos;
+          attribute vec3 aNor;
+          uniform float uTime;
+          uniform float uPulse;
+          varying float vLit;
+          void main() {
+            vec3 p = aPos;
+            float ang = sin(uTime * 0.7) * 0.18;
+            float c = cos(ang), s = sin(ang);
+            p.xz = mat2(c, -s, s, c) * p.xz;
+            vec3 n = aNor;
+            n.xz = mat2(c, -s, s, c) * n.xz;
+            float rim = 1.0 - max(0.0, n.z);
+            vLit = clamp(0.18 + pow(rim, 1.8) * 0.9 + uPulse * 0.35, 0.0, 1.0);
+            gl_Position = vec4(p.x * 0.95, p.y * 0.95, 0.0, 1.0);
+            gl_PointSize = 1.8 + rim * 1.4;
+          }
+        `;
+        const fs = `
+          precision mediump float;
+          varying float vLit;
+          void main() {
+            vec2 d = gl_PointCoord - 0.5;
+            if (dot(d, d) > 0.25) discard;
+            gl_FragColor = vec4(vec3(1.0, 0.85, 0.70) * vLit, vLit);
+          }
+        `;
+        function comp(type, src) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          return s;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+        gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
+
+        const bufP = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufP);
+        gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW);
+        const locP = gl.getAttribLocation(prog, "aPos");
+        gl.enableVertexAttribArray(locP);
+        gl.vertexAttribPointer(locP, 3, gl.FLOAT, false, 0, 0);
+
+        const bufN = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, bufN);
+        gl.bufferData(gl.ARRAY_BUFFER, nor, gl.STATIC_DRAW);
+        const locN = gl.getAttribLocation(prog, "aNor");
+        gl.enableVertexAttribArray(locN);
+        gl.vertexAttribPointer(locN, 3, gl.FLOAT, false, 0, 0);
+
+        const uTime = gl.getUniformLocation(prog, "uTime");
+        const uPulse = gl.getUniformLocation(prog, "uPulse");
+        let pulse = 0;
+
+        function draw(now) {
+          const dpr = Math.min(2, window.devicePixelRatio || 1);
+          const w = Math.max(1, canvas.clientWidth * dpr);
+          const h = Math.max(1, canvas.clientHeight * dpr);
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          pulse *= 0.94;
+          gl.uniform1f(uTime, now * 0.001);
+          gl.uniform1f(uPulse, pulse);
+          gl.drawArrays(gl.POINTS, 0, count);
+          requestAnimationFrame(draw);
+        }
+        requestAnimationFrame(draw);
+        return { trigger: () => { pulse = 1.0; } };
+      }
+
+      const miniBust = mountMiniParticleBust("mini-particle-canvas");
+      mountMiniParticleBust("empty-particle-canvas");
+
+      // Drawer interactions
+      const drawer = document.getElementById("history-drawer");
+      document.getElementById("sidebar-open-btn").addEventListener("click", () => {
+        drawer.hidden = false;
+      });
+      document.getElementById("sidebar-close-btn").addEventListener("click", () => {
+        drawer.hidden = true;
+      });
+      document.getElementById("drawer-backdrop").addEventListener("click", () => {
+        drawer.hidden = true;
+      });
+      document.querySelectorAll(".drawer-chat-item").forEach((item) => {
+        item.addEventListener("click", () => {
+          drawer.hidden = true;
+          document.getElementById("empty-chat-view").hidden = true;
+          document.getElementById("chat-thread").hidden = false;
+        });
+      });
+
+      // Trace panel toggle
+      const traceBtn = document.getElementById("toggle-trace-btn");
+      const tracePanel = document.getElementById("rag-trace-panel");
+      traceBtn.addEventListener("click", () => {
+        const open = tracePanel.hidden;
+        tracePanel.hidden = !open;
+        traceBtn.setAttribute("aria-expanded", String(open));
+      });
+
+      // New Chat toggle
+      const emptyView = document.getElementById("empty-chat-view");
+      const chatThread = document.getElementById("chat-thread");
+      document.getElementById("new-chat-btn").addEventListener("click", () => {
+        emptyView.hidden = false;
+        chatThread.hidden = true;
+      });
+
+      // Append message & run RAG flow
+      function submitPrompt(text) {
+        if (!text) return;
+        emptyView.hidden = true;
+        chatThread.hidden = false;
+        if (miniBust) miniBust.trigger();
+
+        const userRow = document.createElement("div");
+        userRow.className = "flex justify-end";
+        userRow.innerHTML = `<div class="max-w-[85%] rounded-xl bg-surface-container-high border border-outline-variant px-gutter-lg py-gutter-md"><p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md"></p></div>`;
+        userRow.querySelector("p").textContent = text;
+        chatThread.appendChild(userRow);
+
+        const botArticle = document.createElement("article");
+        botArticle.className = "flex flex-col gap-gutter-sm";
+        botArticle.innerHTML = `
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container border border-outline-variant text-primary">
+                <span class="material-symbols-outlined text-body-md">blur_on</span>
+              </span>
+              <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Aether</span>
+            </div>
+            <span class="rag-live-badge rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm" data-design-text-token="label-sm">RETRIEVING...</span>
+          </div>
+          <p class="rag-live-body font-body text-body-md text-on-surface-variant text-pretty pl-gutter-xs" data-design-text-token="body-md">Querying vector store across Q4_Roadmap.pdf &amp; Meeting_Notes.md...</p>
+        `;
+        chatThread.appendChild(botArticle);
+        window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+
+        setTimeout(() => {
+          const badge = botArticle.querySelector(".rag-live-badge");
+          const body = botArticle.querySelector(".rag-live-body");
+          badge.className = "rag-live-badge rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-primary";
+          badge.textContent = "GROUNDED · 2 SOURCES";
+          body.className = "rag-live-body font-body text-body-md text-on-surface text-pretty pl-gutter-xs";
+          body.textContent = "Verified against your indexed Q4 Roadmap and Meeting Notes: all milestones remain on track for Jan 14, with QA load-test sign-off scheduled for Friday.";
+        }, 1200);
+      }
+
+      document.querySelectorAll(".starter-card").forEach((card) => {
+        card.addEventListener("click", () => {
+          submitPrompt(card.dataset.starter);
+        });
+      });
+
+      const chatForm = document.getElementById("chat-prompt-form");
+      const chatInput = document.getElementById("chat-prompt-input");
+      chatForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = chatInput.value.trim();
+        if (!q) return;
+        chatInput.value = "";
+        submitPrompt(q);
+      });
+
+      const ragBtn = document.getElementById("chat-tools-btn");
+      ragBtn.addEventListener("click", () => {
+        const active = ragBtn.getAttribute("aria-pressed") === "true";
+        ragBtn.setAttribute("aria-pressed", String(!active));
+        ragBtn.className = !active
+          ? "inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-high px-gutter-sm py-gutter-xs text-primary transition-colors duration-state-change"
+          : "inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-gutter-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change";
+      });
+
+      // Model selector dropdown
+      const modelBtn = document.getElementById("model-pill-btn");
+      const modelDropdown = document.getElementById("model-dropdown");
+      const modelNameEl = document.getElementById("model-pill-name");
+      const modelTierEl = document.getElementById("model-pill-tier");
+      modelBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = modelDropdown.hidden;
+        modelDropdown.hidden = !open;
+        modelBtn.setAttribute("aria-expanded", String(open));
+      });
+      document.querySelectorAll(".model-option").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          modelNameEl.textContent = opt.dataset.modelName;
+          modelTierEl.textContent = opt.dataset.modelTier;
+          modelDropdown.hidden = true;
+          modelBtn.setAttribute("aria-expanded", "false");
+        });
+      });
+      document.addEventListener("click", () => {
+        if (!modelDropdown.hidden) {
+          modelDropdown.hidden = true;
+          modelBtn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      // Attachment / Knowledge drawer
+      const attachDrawer = document.getElementById("chat-attach-drawer");
+      document.getElementById("chat-add-btn").addEventListener("click", () => {
+        attachDrawer.hidden = !attachDrawer.hidden;
+      });
+      document.querySelectorAll(".attach-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const pressed = chip.getAttribute("aria-pressed") === "true";
+          chip.setAttribute("aria-pressed", String(!pressed));
+          chip.className = !pressed
+            ? "attach-chip inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-highest border border-primary text-primary px-gutter-sm py-gutter-xs font-label text-label-sm"
+            : "attach-chip inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-low border border-outline-variant text-on-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm";
+        });
+      });
+
+      // Message actions: Copy, Thumbs Up/Down, Regenerate
+      const copyBtn = document.getElementById("copy-msg-btn");
+      const copyLabel = document.getElementById("copy-msg-label");
+      if (copyBtn && copyLabel) {
+        copyBtn.addEventListener("click", () => {
+          copyLabel.hidden = false;
+          setTimeout(() => { copyLabel.hidden = true; }, 1400);
+        });
+      }
+      document.querySelectorAll(".feedback-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const pressed = btn.getAttribute("aria-pressed") === "true";
+          document.querySelectorAll(".feedback-btn").forEach((b) => {
+            b.setAttribute("aria-pressed", "false");
+            b.classList.remove("text-primary");
+          });
+          if (!pressed) {
+            btn.setAttribute("aria-pressed", "true");
+            btn.classList.add("text-primary");
+          }
+        });
+      });
+      const regenBtn = document.getElementById("regen-btn");
+      if (regenBtn) {
+        regenBtn.addEventListener("click", () => {
+          submitPrompt("Re-verify Q4 launch blockers and sync status");
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
