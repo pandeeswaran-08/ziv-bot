@@ -13,7 +13,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Primary navigation"
-      className="sticky bottom-0 z-20 mx-page-margin mb-[max(0.5rem,env(safe-area-inset-bottom))] rounded-full bg-surface-container/92 backdrop-blur-md border border-outline-variant px-gutter-xs py-gutter-xs grid grid-cols-4 gap-gutter-xs shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+      className="sticky bottom-0 z-20 mx-3 mb-[max(0.5rem,env(safe-area-inset-bottom))] rounded-full bg-surface-container/95 backdrop-blur-md border border-outline-variant p-1 grid grid-cols-4 gap-1 shadow-[0_6px_20px_rgba(0,0,0,0.16)]"
     >
       {NAV_ITEMS.map((item) => {
         const active = pathname === item.to;

@@ -81,6 +81,13 @@
     background-color: rgb(var(--c-background));
     color: rgb(var(--c-on-surface));
     transition: background-color 220ms ease, color 220ms ease;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 }
 
