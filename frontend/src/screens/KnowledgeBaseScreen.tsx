@@ -1,283 +1,257 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BottomNav } from '../components/BottomNav';
 
-interface KnowledgeSource {
+interface LibraryItem {
   id: string;
   name: string;
-  category: 'pdf' | 'notes' | 'web';
+  category: 'docs' | 'notes' | 'links';
   icon: string;
   iconColor: string;
-  stats: string;
+  meta: string;
   summary: string;
   updated: string;
-  chunkPreview: string;
+  preview: string;
   active: boolean;
 }
 
-const INITIAL_SOURCES: KnowledgeSource[] = [
+const INITIAL_ITEMS: LibraryItem[] = [
   {
     id: 's1',
-    name: 'Q4_Roadmap.pdf',
-    category: 'pdf',
+    name: 'Work Plan.pdf',
+    category: 'docs',
     icon: 'description',
     iconColor: 'text-primary',
-    stats: '412 chunks · 18 pages',
-    summary: 'Jan 14 launch milestones, API latency targets, and QA sign-off schedule.',
-    updated: 'Updated today, 09:10',
-    chunkPreview: '#4: "Load-test p95 latency must stay under 180ms before Jan 14 production cutover."',
+    meta: '18 pages',
+    summary: 'Jan 14 milestones, launch checklist, and team dates.',
+    updated: 'Today, 9:10 AM',
+    preview: '"Final review scheduled for Friday before the Jan 14 launch."',
     active: true,
   },
   {
     id: 's2',
-    name: 'Meeting_Notes.md',
+    name: 'Meeting Notes',
     category: 'notes',
     icon: 'notes',
     iconColor: 'text-tertiary',
-    stats: '186 chunks · Markdown',
-    summary: 'Weekly design sync decisions, action items, and stakeholder sign-offs.',
-    updated: 'Updated today, 08:45',
-    chunkPreview: '#3: "Move 14:00 design sync to 09:30 tomorrow with 3-point Q4 summary attached."',
+    meta: 'Personal note',
+    summary: 'Weekly decisions, follow-ups, and reminders.',
+    updated: 'Today, 8:45 AM',
+    preview: '"Move the 2:00 PM design sync to 9:30 AM tomorrow."',
     active: true,
   },
   {
     id: 's3',
-    name: 'Finance_Q4_Ledger.xlsx',
-    category: 'pdf',
+    name: 'Expense Sheet',
+    category: 'docs',
     icon: 'table_chart',
     iconColor: 'text-secondary',
-    stats: '524 chunks · 6 sheets',
-    summary: 'December corporate card transactions and scanned receipt reconciliation.',
-    updated: 'Updated yesterday',
-    chunkPreview: '#12: "12 scanned receipts matched against Dec ledger; 2 pending approval."',
+    meta: '6 sheets',
+    summary: 'December receipts and monthly budget summary.',
+    updated: 'Yesterday',
+    preview: '"12 receipts matched; 2 waiting for your confirmation."',
     active: true,
   },
   {
     id: 's4',
-    name: 'API_Architecture_Spec',
-    category: 'web',
-    icon: 'public',
+    name: 'Travel Guide',
+    category: 'links',
+    icon: 'bookmark',
     iconColor: 'text-tertiary',
-    stats: '162 chunks · Web',
-    summary: 'Internal gateway rate-limit and SSE streaming protocol specifications.',
-    updated: 'Updated 2d ago',
-    chunkPreview: '#7: "SSE tokens flush on newline boundaries with heartbeat every 15s."',
+    meta: 'Saved link',
+    summary: 'Flight timings, hotel address, and local checklist.',
+    updated: '2 days ago',
+    preview: '"Departure tomorrow at 7:45 AM · Terminal 2."',
     active: true,
   },
 ];
 
 export function KnowledgeBaseScreen() {
-  const [sources, setSources] = useState<KnowledgeSource[]>(INITIAL_SOURCES);
-  const [filter, setFilter] = useState<'all' | 'pdf' | 'notes' | 'web'>('all');
+  const [items, setItems] = useState<LibraryItem[]>(() => {
+    try {
+      const saved = window.localStorage.getItem('ziv-library');
+      return saved ? (JSON.parse(saved) as LibraryItem[]) : INITIAL_ITEMS;
+    } catch {
+      return INITIAL_ITEMS;
+    }
+  });
+  const [filter, setFilter] = useState<'all' | 'docs' | 'notes' | 'links'>('all');
   const [addOpen, setAddOpen] = useState(false);
-  const [newSourceName, setNewSourceName] = useState('');
-  const [expandedChunkId, setExpandedChunkId] = useState<string | null>(null);
-  const [syncLabel, setSyncLabel] = useState('SYNCED · 2M AGO');
+  const [newItemName, setNewItemName] = useState('');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [syncLabel, setSyncLabel] = useState('UP TO DATE');
 
-  const visibleSources = filter === 'all' ? sources : sources.filter((s) => s.category === filter);
-  const activeCount = sources.filter((s) => s.active).length;
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ziv-library', JSON.stringify(items));
+    } catch {
+      // ignore storage errors
+    }
+  }, [items]);
 
-  const handleAddSource = (e: React.FormEvent) => {
+  const visibleItems = filter === 'all' ? items : items.filter((s) => s.category === filter);
+  const activeCount = items.filter((s) => s.active).length;
+
+  const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = newSourceName.trim();
+    const val = newItemName.trim();
     if (!val) return;
-    setSources((prev) => [
+    setItems((prev) => [
       {
         id: `s-${Date.now()}`,
         name: val,
-        category: val.endsWith('.pdf') ? 'pdf' : val.endsWith('.md') ? 'notes' : 'web',
-        icon: val.endsWith('.pdf') ? 'description' : val.endsWith('.md') ? 'notes' : 'public',
+        category: val.endsWith('.pdf') ? 'docs' : val.includes('http') ? 'links' : 'notes',
+        icon: val.endsWith('.pdf') ? 'description' : val.includes('http') ? 'bookmark' : 'notes',
         iconColor: 'text-primary',
-        stats: '24 chunks · Pending embed',
-        summary: 'Queued for CPU embedding and vector indexing.',
+        meta: 'Saved item',
+        summary: 'Ready to use in chat and quick search.',
         updated: 'Just now',
-        chunkPreview: '#1: "Initial passage extracted and queued for indexing."',
+        preview: '"Added to your personal library."',
         active: true,
       },
       ...prev,
     ]);
-    setNewSourceName('');
+    setNewItemName('');
     setAddOpen(false);
   };
 
   return (
-    <div className="min-h-screen w-full bg-background text-on-surface flex flex-col justify-between relative overflow-x-hidden">
-      <header className="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-md bg-background/90 backdrop-blur-md">
+    <div className="min-h-[100dvh] w-full flex flex-col justify-between relative overflow-x-hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-sm bg-background/90 backdrop-blur-md">
         <div className="flex items-center gap-gutter-sm">
-          <Link
-            to="/"
-            aria-label="Back to Agent Hub"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors"
-          >
-            <span className="material-symbols-outlined text-title-md">arrow_back</span>
-          </Link>
-          <span className="font-headline text-headline-md text-on-surface">Knowledge</span>
-          <span className="inline-flex items-center rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-primary tabular-nums">
-            {activeCount} INDEXED
+          <span className="font-headline text-headline-md text-on-surface">Library</span>
+          <span className="inline-flex items-center rounded-full bg-surface-container border border-outline-variant px-2.5 py-0.5 font-label text-label-sm text-primary tabular-nums">
+            {activeCount} SAVED
           </span>
         </div>
 
-        <div className="flex items-center gap-gutter-xs">
-          <Link
-            to="/chat"
-            aria-label="Open ChatGPT view"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface-variant border border-outline-variant transition-colors duration-state-change hover:text-on-surface hover:bg-surface-container-high"
-          >
-            <span className="material-symbols-outlined text-title-md">forum</span>
-          </Link>
-          <button
-            type="button"
-            aria-label="Add knowledge source"
-            onClick={() => setAddOpen((o) => !o)}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant transition-colors duration-state-change hover:bg-surface-container-high"
-          >
-            <span className="material-symbols-outlined text-title-md">add</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-label="Add item"
+          onClick={() => setAddOpen((o) => !o)}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors"
+        >
+          <span className="material-symbols-outlined text-title-md">add</span>
+        </button>
       </header>
 
-      <main className="flex-1 flex flex-col px-page-margin pb-gutter-xl gap-gutter-md">
-        {/* Vector Index Health Summary Card */}
-        <section aria-label="Vector index summary" className="rounded-xl bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-gutter-xs">
-              <span className="font-label text-label-sm text-on-surface-variant">VECTOR STORE</span>
-              <h1 className="font-headline text-headline-md text-on-surface tabular-nums">1,284 chunks</h1>
-            </div>
-            <span className="inline-flex items-center gap-gutter-xs rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm">
-              {syncLabel}
+      <main className="flex-1 flex flex-col px-page-margin pb-gutter-md gap-gutter-sm">
+        {/* Compact Summary Card */}
+        <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-sm">
+          <div className="flex flex-col">
+            <span className="font-label text-[11px] text-on-surface-variant">YOUR LIBRARY</span>
+            <span className="font-headline text-title-md text-on-surface tabular-nums">
+              {items.length} personal items
             </span>
           </div>
-
-          <div className="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
-            <div className="flex flex-col">
-              <span className="font-label text-label-sm text-on-surface-variant">EMBEDDING</span>
-              <span className="font-body text-body-md text-on-surface">384-dim</span>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-label text-label-sm text-on-surface-variant">RETRIEVAL</span>
-              <span className="font-body text-body-md text-on-surface">Hybrid RRF</span>
-            </div>
-            <div className="flex justify-end items-center">
-              <button
-                type="button"
-                onClick={() => setSyncLabel('SYNCED · JUST NOW')}
-                className="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container-high border border-outline-variant px-gutter-md py-gutter-xs font-label text-label-sm text-primary hover:border-primary transition-colors"
-              >
-                <span className="material-symbols-outlined text-body-sm" aria-hidden="true">
-                  sync
-                </span>
-                <span>Re-index</span>
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => setSyncLabel('REFRESHED')}
+            className="inline-flex items-center gap-1 rounded-full bg-primary-container text-on-primary-container px-3 py-1 font-label text-[11px]"
+          >
+            <span className="material-symbols-outlined text-[14px]">sync</span>
+            <span>{syncLabel}</span>
+          </button>
         </section>
 
-        {/* Add Source Quick Drawer */}
+        {/* Add Drawer */}
         {addOpen && (
-          <section aria-label="Add source" className="rounded-lg bg-surface-container-low border border-primary/50 p-gutter-md flex flex-col gap-gutter-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-title text-title-md text-on-surface">Index new source</span>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setAddOpen(false)}
-                className="text-on-surface-variant hover:text-on-surface"
-              >
-                <span className="material-symbols-outlined text-body-md">close</span>
-              </button>
-            </div>
-            <form onSubmit={handleAddSource} className="flex items-center gap-gutter-sm">
-              <label className="flex-1">
-                <span className="sr-only font-label text-label-lg">File or URL</span>
-                <input
-                  type="text"
-                  value={newSourceName}
-                  onChange={(e) => setNewSourceName(e.target.value)}
-                  placeholder="Paste URL or filename (e.g. Sprint_Specs.md)"
-                  className="w-full rounded-lg bg-surface-container border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0"
-                />
-              </label>
-              <button type="submit" className="rounded-lg bg-primary text-on-primary px-gutter-md py-gutter-sm font-label text-label-lg">
-                <span>Index</span>
-              </button>
-            </form>
-          </section>
+          <form onSubmit={handleAdd} className="rounded-lg bg-surface-container-low border border-primary/50 p-gutter-sm flex items-center gap-gutter-xs">
+            <input
+              type="text"
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+              placeholder="File name, note, or link..."
+              className="flex-1 rounded-lg bg-surface-container border border-outline-variant px-3 py-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0"
+            />
+            <button type="submit" className="rounded-lg bg-primary text-on-primary px-4 py-2 font-label text-label-sm">
+              Add
+            </button>
+          </form>
         )}
 
-        {/* Category Filter Chips */}
-        <section aria-label="Filter sources" className="flex items-center gap-gutter-sm overflow-x-auto no-scrollbar">
+        {/* Filter Chips */}
+        <section className="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: 'All' },
-            { id: 'pdf', label: 'PDFs' },
+            { id: 'docs', label: 'Files' },
             { id: 'notes', label: 'Notes' },
-            { id: 'web', label: 'Web' },
+            { id: 'links', label: 'Links' },
           ].map((tab) => {
             const active = filter === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setFilter(tab.id as 'all' | 'pdf' | 'notes' | 'web')}
+                onClick={() => setFilter(tab.id as 'all' | 'docs' | 'notes' | 'links')}
                 className={
                   active
-                    ? 'rounded-full bg-surface-container-highest border border-primary text-primary px-gutter-md py-gutter-xs font-label text-label-sm'
-                    : 'rounded-full bg-surface-container border border-outline-variant text-on-surface-variant px-gutter-md py-gutter-xs font-label text-label-sm'
+                    ? 'shrink-0 rounded-full bg-surface-container-highest border border-primary text-primary px-3 py-1 font-label text-label-sm'
+                    : 'shrink-0 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant px-3 py-1 font-label text-label-sm'
                 }
               >
-                <span>{tab.label}</span>
+                {tab.label}
               </button>
             );
           })}
         </section>
 
-        {/* Indexed Sources List */}
-        <section aria-label="Indexed sources" className="flex flex-col gap-gutter-sm">
-          {visibleSources.map((src) => {
-            const chunkOpen = expandedChunkId === src.id;
+        {/* Items List */}
+        <section className="flex flex-col gap-gutter-sm">
+          {visibleItems.map((item) => {
+            const open = expandedId === item.id;
             return (
-              <article key={src.id} className="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <article key={item.id} className="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
                 <div className="flex items-start justify-between gap-gutter-sm">
                   <div className="flex items-center gap-gutter-sm">
-                    <span className={`inline-flex items-center justify-center w-9 h-9 rounded-lg bg-surface-container-high ${src.iconColor}`}>
-                      <span className="material-symbols-outlined text-title-md">{src.icon}</span>
+                    <span className={`inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-container-high ${item.iconColor}`}>
+                      <span className="material-symbols-outlined text-[18px]">{item.icon}</span>
                     </span>
                     <div className="flex flex-col">
-                      <h2 className="font-title text-title-md text-on-surface">{src.name}</h2>
-                      <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{src.stats}</span>
+                      <h2 className="font-title text-body-md font-semibold text-on-surface">{item.name}</h2>
+                      <span className="font-label text-[11px] text-on-surface-variant">{item.meta}</span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    aria-pressed={src.active}
                     onClick={() =>
-                      setSources((prev) => prev.map((item) => (item.id === src.id ? { ...item, active: !item.active } : item)))
+                      setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, active: !x.active } : x)))
                     }
                     className={
-                      src.active
-                        ? 'flex-shrink-0 rounded-full bg-primary-container text-on-primary-container px-gutter-sm py-gutter-xs font-label text-label-sm'
-                        : 'flex-shrink-0 rounded-full bg-surface-container-high text-on-surface-variant px-gutter-sm py-gutter-xs font-label text-label-sm'
+                      item.active
+                        ? 'rounded-full bg-primary-container text-on-primary-container px-2.5 py-0.5 font-label text-[11px]'
+                        : 'rounded-full bg-surface-container-high text-on-surface-variant px-2.5 py-0.5 font-label text-[11px]'
                     }
                   >
-                    <span>{src.active ? 'ACTIVE' : 'PAUSED'}</span>
+                    {item.active ? 'ON' : 'OFF'}
                   </button>
                 </div>
 
-                <p className="font-body text-body-sm text-on-surface-variant text-pretty">{src.summary}</p>
+                <p className="font-body text-body-sm text-on-surface-variant">{item.summary}</p>
 
-                <div className="flex items-center justify-between pt-gutter-xs border-t border-outline-variant/60">
-                  <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{src.updated}</span>
-                  <button
-                    type="button"
-                    onClick={() => setExpandedChunkId((id) => (id === src.id ? null : src.id))}
-                    className="font-label text-label-sm text-primary hover:underline"
-                  >
-                    {chunkOpen ? 'Hide chunks' : 'Inspect chunks'}
-                  </button>
+                <div className="flex items-center justify-between pt-1 border-t border-outline-variant/40">
+                  <span className="font-label text-[11px] text-on-surface-variant">{item.updated}</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId((id) => (id === item.id ? null : item.id))}
+                      className="font-label text-[12px] text-primary hover:underline"
+                    >
+                      {open ? 'Hide' : 'Preview'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.name}`}
+                      onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
+                      className="font-label text-[12px] text-on-surface-variant hover:text-error"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
 
-                {chunkOpen && (
+                {open && (
                   <div className="rounded-md bg-surface-container-low border border-outline-variant p-gutter-sm">
-                    <p className="font-label text-label-sm text-on-surface-variant text-pretty">{src.chunkPreview}</p>
+                    <p className="font-body text-[12px] text-on-surface-variant">{item.preview}</p>
                   </div>
                 )}
               </article>
@@ -285,6 +259,8 @@ export function KnowledgeBaseScreen() {
           })}
         </section>
       </main>
+
+      <BottomNav />
     </div>
   );
 }

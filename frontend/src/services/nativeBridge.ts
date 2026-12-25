@@ -37,6 +37,20 @@ export interface ZivNativeBridge {
   readToken?(requestId: string, key: string): void;
   clearToken?(requestId: string, key: string): void;
   showTestNotification?(requestId: string, title: string, body: string): void;
+  getScreenTime?(requestId: string): void;
+  openUsageAccessSettings?(requestId: string): void;
+  pickAudio?(requestId: string): void;
+  scheduleAlarm?(
+    requestId: string,
+    alarmId: number,
+    hour: number,
+    minute: number,
+    label: string,
+    songUri: string
+  ): void;
+  cancelAlarm?(requestId: string, alarmId: number): void;
+  previewAlarmSong?(requestId: string, songUri: string): void;
+  stopAlarmSong?(requestId: string): void;
 }
 
 declare global {
@@ -174,9 +188,51 @@ export const nativeBridge = {
     return requestId;
   },
 
-  showTestNotification(title = 'ZIV Assistant', body = 'Local notification test'): string {
+  showTestNotification(title = 'ZIV Mini', body = 'Local notification test'): string {
     const requestId = nextRequestId('notif');
     window.ZivNative?.showTestNotification?.(requestId, title, body);
+    return requestId;
+  },
+
+  getScreenTime(): string {
+    const requestId = nextRequestId('screentime');
+    window.ZivNative?.getScreenTime?.(requestId);
+    return requestId;
+  },
+
+  openUsageAccessSettings(): string {
+    const requestId = nextRequestId('usage-settings');
+    window.ZivNative?.openUsageAccessSettings?.(requestId);
+    return requestId;
+  },
+
+  pickAudio(): string {
+    const requestId = nextRequestId('audio');
+    window.ZivNative?.pickAudio?.(requestId);
+    return requestId;
+  },
+
+  scheduleAlarm(alarmId: number, hour: number, minute: number, label: string, songUri = ''): string {
+    const requestId = nextRequestId('alarm-set');
+    window.ZivNative?.scheduleAlarm?.(requestId, alarmId, hour, minute, label, songUri);
+    return requestId;
+  },
+
+  cancelAlarm(alarmId: number): string {
+    const requestId = nextRequestId('alarm-cancel');
+    window.ZivNative?.cancelAlarm?.(requestId, alarmId);
+    return requestId;
+  },
+
+  previewAlarmSong(songUri = ''): string {
+    const requestId = nextRequestId('alarm-play');
+    window.ZivNative?.previewAlarmSong?.(requestId, songUri);
+    return requestId;
+  },
+
+  stopAlarmSong(): string {
+    const requestId = nextRequestId('alarm-stop');
+    window.ZivNative?.stopAlarmSong?.(requestId);
     return requestId;
   },
 };

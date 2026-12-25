@@ -9,9 +9,12 @@ import android.os.Looper
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import com.ziv.assistant.BuildConfig
+import com.ziv.assistant.alarm.AlarmHelper
+import com.ziv.assistant.alarm.AlarmPlayer
 import com.ziv.assistant.notifications.ZivNotificationManager
 import com.ziv.assistant.permissions.PermissionManager
 import com.ziv.assistant.storage.SecureTokenStorage
+import com.ziv.assistant.usage.ScreenTimeManager
 import com.ziv.assistant.voice.SpeechRecognitionManager
 import com.ziv.assistant.voice.TextToSpeechManager
 import org.json.JSONObject
@@ -27,7 +30,9 @@ class ZivNativeBridge(
     private val speechManager: SpeechRecognitionManager,
     private val ttsManager: TextToSpeechManager,
     private val tokenStorage: SecureTokenStorage,
-    private val notificationManager: ZivNotificationManager
+    private val notificationManager: ZivNotificationManager,
+    private val screenTimeManager: ScreenTimeManager,
+    private val alarmHelper: AlarmHelper
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -182,7 +187,7 @@ class ZivNativeBridge(
     fun showTestNotification(requestId: String?, title: String?, body: String?) {
         if (!isTrustedOrigin()) return
         val reqId = sanitizeId(requestId)
-        val safeTitle = title?.take(80)?.ifBlank { "ZIV Assistant" } ?: "ZIV Assistant"
+        val safeTitle = title?.take(80)?.ifBlank { "ZIV Mini" } ?: "ZIV Mini"
         val safeBody = body?.take(240)?.ifBlank { "Local notification test succeeded." } ?: "Local notification test succeeded."
         mainHandler.post {
             permissionManager.requestNotificationPermission { granted ->
@@ -190,5 +195,81 @@ class ZivNativeBridge(
                 events.emit("notification_result", reqId, JSONObject().put("sent", sent))
             }
         }
+    }
+
+    @JavascriptInterface
+    fun getScreenTime(requestId: String?) {
+        if (!isTrustedOrigin()) return
+        val reqId = sanitizeId(requestId)
+        val data = screenTimeManager.getTodayScreenTime()
+        events.emit("screen_time", reqId, data)
+    }
+
+    @JavascriptInterface
+    fun openUsageAccessSettings(requestId: String?) {
+        if (!isTrustedOrigin()) return
+        val reqId = sanitizeId(requestId)
+        val opened = screenTimeManager.openUsageAccessSettings()
+        events.emit("usage_settings_opened", reqId, JSONObject().put("opened", opened))
+    }
+
+    @JavascriptInterface
+    fun pickAudio(requestId: String?) {
+        if (!isTrustedOrigin()) return
+        val reqId = sanitizeId(requestId)
+        mainHandler.post {
+            permissionManager.pickAudio { meta ->
+                if (meta == null) {
+                    events.emit("audio_cancelled", reqId, JSONObject())
+                } else {
+                    events.emit(
+                        "audio_selected",
+                        reqId,
+                        JSONObject()
+                            .put("uri", meta.uri)
+                            .put("name", meta.name)
+                            .put("sizeBytes", meta.sizeBytes)
+                    )
+                }
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun scheduleAlarm(
+        requestId: String?,
+        alarmId: Int,
+        hour: Int,
+        minute: Int,
+        label: String?,
+        songUri: String?
+    ) {
+        if (!isTrustedOrigin()) return
+        val reqId = sanitizeId(requestId)
+        val safeLabel = label?.take(80)?.ifBlank { "Alarm" } ?: "Alarm"
+        val ok = alarmHelper.scheduleAlarm(alarmId, hour, minute, safeLabel, songUri)
+        events.emit("alarm_scheduled", reqId, JSONObject().put("alarmId", alarmId).put("ok", ok))
+    }
+
+    @JavascriptInterface
+    fun cancelAlarm(requestId: String?, alarmId: Int) {
+        if (!isTrustedOrigin()) return
+        val reqId = sanitizeId(requestId)
+        val ok = alarmHelper.cancelAlarm(alarmId)
+        events.emit("alarm_cancelled", reqId, JSONObject().put("alarmId", alarmId).put("ok", ok))
+    }
+
+    @JavascriptInterface
+    fun previewAlarmSong(requestId: String?, songUri: String?) {
+        if (!isTrustedOrigin()) return
+        AlarmPlayer.play(context, songUri)
+        events.emit("alarm_preview", sanitizeId(requestId), JSONObject().put("playing", true))
+    }
+
+    @JavascriptInterface
+    fun stopAlarmSong(requestId: String?) {
+        if (!isTrustedOrigin()) return
+        AlarmPlayer.stop()
+        events.emit("alarm_preview", sanitizeId(requestId), JSONObject().put("playing", false))
     }
 }

@@ -1,48 +1,57 @@
-# ZIV — Personal AI Assistant (Android + React + FastAPI)
+# ZIV Mini — Personal Assistant
 
-ZIV is a personal AI assistant Android application built with a **React + TypeScript + Vite** frontend (Aether Particle Agent UI) hosted inside a **Kotlin native Android WebView** (`WebViewAssetLoader`), with a planned **Python FastAPI + LangGraph** backend in Phase 3+.
-
-## Current Status
-
-- **Phase 1 (Complete):** Repository inspection, WebView compatibility analysis, system/database/agentic AI architecture, and 8GB RAM hardware feasibility.
-- **Phase 2 (Complete):**
-  - Ported the 6 Aether Stitch UI screens and WebGL particle bust into `frontend/` (React + TypeScript + Vite + Tailwind CSS + `HashRouter`).
-  - Created the native Kotlin Android shell in `android/` (`com.ziv.assistant`) with `WebViewAssetLoader` serving bundled `frontend/dist/` assets at `https://appassets.androidplatform.net/assets/www/index.html`.
-  - Implemented typed `@JavascriptInterface` bridge (`ZivNative`), native `SpeechRecognizer` (`en-IN` / `ta-IN` with fallback), `TextToSpeech`, Storage Access Framework PDF picker (`content://` URIs), `EncryptedSharedPreferences` token storage, and local notification channel/test support.
+Cleanly separated full-stack repository with **React + TypeScript** (`frontend/`), **Python FastAPI** (`backend/`), and **Kotlin Android WebView** (`android/`).
 
 ## Project Structure
 
 ```text
 .
-├── frontend/          # React + TypeScript + Vite UI (Aether design)
-├── android/           # Kotlin native Android WebView shell
-└── (stitch folders)   # Original static Stitch UI prototypes (preserved)
+├── frontend/     # React + TypeScript + Vite web app (offline-ready except Chat/Voice)
+├── backend/      # Python FastAPI backend (Auth, Groq Chat, Gemini Voice, SQLite/PostgreSQL)
+├── android/      # Kotlin native Android WebView shell (Alarm, Screen Time, Voice, Storage)
+├── releases/     # Prebuilt Android debug APK
+└── render.yaml   # Render.com Blueprint for backend deployment
 ```
 
-## Build & Run
+## 1. Run Frontend (Web App)
 
-### 1. Build React Frontend
 ```powershell
 cd frontend
 npm install
+npm run dev
+```
+
+Production build:
+```powershell
 npm run build
 ```
 
-### 2. Build Android Debug APK
-The Gradle task `:app:syncReactAssets` automatically copies `frontend/dist/` into `android/app/src/main/assets/www/` before `preBuild`:
-```powershell
-cd android
-$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
-$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
-# Run Gradle (e.g., via Android Studio or cached Gradle binary)
-gradle testDebugUnitTest assembleDebug --no-daemon
-```
-Output APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+## 2. Run Backend (Local)
 
-### 3. Download & Install Debug APK
-- **Direct APK Download:** [ziv-phase2-debug.apk](https://github.com/pandeeswaran-08/ziv-bot/raw/main/releases/ziv-phase2-debug.apk)
-
-Or install via ADB from a local build:
 ```powershell
-adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+# Add JWT_SECRET_KEY, GROQ_API_KEY, and GEMINI_API_KEY in backend/.env
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+## 3. Deploy Backend on Render.com
+
+1. Push this repository to GitHub.
+2. In [Render Dashboard](https://dashboard.render.com/), click **New → Blueprint** and select `pandeeswaran-08/ziv-bot`.
+3. Render automatically reads [render.yaml](render.yaml) (`rootDir: backend`).
+4. Set these secret Environment Variables in Render:
+   - `GROQ_API_KEY`
+   - `GEMINI_API_KEY`
+   - `CORS_ORIGINS` (e.g., `https://your-web-app.com,https://appassets.androidplatform.net`)
+5. Deploy! Health check endpoint: `/health`.
+
+After deployment, set `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` when building `frontend/`.
+
+## 4. Android Debug APK
+
+- **Build:** Run `gradle assembleDebug` inside `android/` (automatically syncs `frontend/dist`).
+- **Output:** `android/app/build/outputs/apk/debug/app-debug.apk`

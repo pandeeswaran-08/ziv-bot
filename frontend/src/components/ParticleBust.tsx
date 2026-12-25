@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTheme } from './ThemeContext';
 
 export type AgentStateId =
   | 'idle'
@@ -21,18 +22,18 @@ export interface AgentStateMeta {
 }
 
 export const AGENT_STATES: AgentStateMeta[] = [
-  { id: 'idle', label: 'Idle', note: 'At rest. Looks at the cursor; particles part around it.' },
-  { id: 'listening', label: 'Listening', note: 'Head dips forward and the face brightens, as if leaning in.' },
-  { id: 'thinking', label: 'Thinking', note: 'Looks up and away. Bands circle the head; waves climb the body.' },
-  { id: 'voice', label: 'Voice', note: 'Rings spread from both ears, pulsing with the voice.' },
-  { id: 'research', label: 'Research', note: 'A turning grid of latitude and longitude.' },
-  { id: 'review', label: 'Review', note: 'A beam sweeps down the face, leaving lines of text behind it.' },
-  { id: 'analyse', label: 'Analyse', note: 'Columns rise and fall through the chest.' },
-  { id: 'reading', label: 'Reading', note: 'Two eyes open, blink, and flick along a line of text.' },
-  { id: 'speaking', label: 'Speaking', note: 'A voice line where a mouth would be, opening into a waveform.' },
-  { id: 'streaming', label: 'Streaming', note: 'Particles keep leaving both sides of the head and fading out.' },
-  { id: 'error', label: 'Error', note: 'Slices of the figure slip sideways and flare.' },
-  { id: 'asleep', label: 'Asleep', note: 'Head dropped, light almost out, breathing slowly.' },
+  { id: 'idle', label: 'Ready', note: 'Ready when you are.' },
+  { id: 'listening', label: 'Listening', note: 'Listening to you...' },
+  { id: 'thinking', label: 'Thinking', note: 'Thinking it through...' },
+  { id: 'voice', label: 'Voice', note: 'Voice mode active.' },
+  { id: 'research', label: 'Searching', note: 'Checking your saved items...' },
+  { id: 'review', label: 'Reviewing', note: 'Scanning details...' },
+  { id: 'analyse', label: 'Organizing', note: 'Organizing your day...' },
+  { id: 'reading', label: 'Reading', note: 'Reading your files...' },
+  { id: 'speaking', label: 'Speaking', note: 'Responding now.' },
+  { id: 'streaming', label: 'Writing', note: 'Drafting your reply...' },
+  { id: 'error', label: 'Retry', note: 'Something paused. Try again.' },
+  { id: 'asleep', label: 'Resting', note: 'Quiet mode.' },
 ];
 
 const BUST_TOP = 1;
@@ -367,11 +368,12 @@ const VERT = `
 
 const FRAG = `
   precision mediump float;
+  uniform vec3 uColor;
   varying float vAlpha;
   void main() {
     float d = length(gl_PointCoord - 0.5);
     float a = smoothstep(0.5, 0.25, d) * vAlpha;
-    gl_FragColor = vec4(a, a, a, a);
+    gl_FragColor = vec4(uColor * a, a);
   }
 `;
 
@@ -412,6 +414,12 @@ export function ParticleBust({
   rippleStrength = 0.9,
   slotClassName = 'relative w-full h-[300px] pointer-events-none',
 }: ParticleBustProps) {
+  const { isDark } = useTheme();
+  const isDarkRef = useRef(isDark);
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const slotRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<AgentStateId>(state);
@@ -454,8 +462,8 @@ export function ParticleBust({
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
     gl.useProgram(prog);
 
-    const surface = 22000;
-    const eyes = 1800;
+    const surface = 14000;
+    const eyes = 1200;
     const count = surface + eyes;
     const bust = buildBust(surface);
     const eyeShape = buildEyes(eyes);
@@ -506,6 +514,7 @@ export function ParticleBust({
     const uRipple = u('uRipple');
     const uLevel = u('uLevel');
     const uDensity = u('uDensity');
+    const uColor = u('uColor');
     const patternKeys = Object.keys(PATTERNS);
     const patternUniforms = patternKeys.map((k) => u(PATTERNS[k]));
     const weights = patternKeys.map(() => 0);
@@ -623,6 +632,11 @@ export function ParticleBust({
       lookY += ((activePointer ? clamp(-uy / 3, -1, 1) : 0) - lookY) * Math.min(1, dt * 3);
 
       gl.clear(gl.COLOR_BUFFER_BIT);
+      if (isDarkRef.current) {
+        gl.uniform3f(uColor, 1.0, 0.94, 0.86);
+      } else {
+        gl.uniform3f(uColor, 0.36, 0.20, 0.06);
+      }
       gl.uniform2f(uCenter, (frame.cx / frame.width) * 2 - 1, 1 - (frame.cy / frame.height) * 2);
       gl.uniform2f(uScale, (frame.unit * 2) / frame.width, (frame.unit * 2) / frame.height);
       gl.uniform1f(uSize, Math.max(1, frame.unit * 0.0058) * dpr);

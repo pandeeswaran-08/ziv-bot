@@ -21,6 +21,7 @@ class PermissionManager(private val activity: ComponentActivity) {
     private var micCallback: ((Boolean) -> Unit)? = null
     private var notificationCallback: ((Boolean) -> Unit)? = null
     private var pdfCallback: ((SelectedPdfMeta?) -> Unit)? = null
+    private var audioCallback: ((SelectedPdfMeta?) -> Unit)? = null
     private var webFileChooserCallback: ((Array<Uri>?) -> Unit)? = null
 
     private val micLauncher = activity.registerForActivityResult(
@@ -100,9 +101,35 @@ class PermissionManager(private val activity: ComponentActivity) {
         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    private val audioLauncher = activity.registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) {
+            audioCallback?.invoke(null)
+            audioCallback = null
+            return@registerForActivityResult
+        }
+        try {
+            activity.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: SecurityException) {
+            // Session read permission remains available for this URI.
+        }
+        val meta = readPdfMetadata(uri)
+        audioCallback?.invoke(meta)
+        audioCallback = null
+    }
+
     fun pickPdf(onResult: (SelectedPdfMeta?) -> Unit) {
         pdfCallback = onResult
         pdfLauncher.launch(arrayOf("application/pdf"))
+    }
+
+    fun pickAudio(onResult: (SelectedPdfMeta?) -> Unit) {
+        audioCallback = onResult
+        audioLauncher.launch(arrayOf("audio/*"))
     }
 
     fun openWebFileChooser(mimeTypes: Array<String>, onResult: (Array<Uri>?) -> Unit) {

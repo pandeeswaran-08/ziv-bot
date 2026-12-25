@@ -2,6 +2,88 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  /* Day Mode (Light) — Warm Alabaster + Deep Charcoal + Burnt Amber */
+  --c-primary: 194 109 22;
+  --c-on-primary: 255 255 255;
+  --c-primary-container: 254 235 210;
+  --c-on-primary-container: 92 45 0;
+  --c-secondary: 138 90 43;
+  --c-on-secondary: 255 255 255;
+  --c-secondary-container: 243 237 229;
+  --c-on-secondary-container: 58 43 28;
+  --c-tertiary: 2 132 199;
+  --c-on-tertiary: 255 255 255;
+  --c-tertiary-container: 224 242 254;
+  --c-on-tertiary-container: 12 74 110;
+  --c-error: 220 38 38;
+  --c-on-error: 255 255 255;
+  --c-error-container: 254 226 226;
+  --c-on-error-container: 127 29 29;
+  --c-success: 5 150 105;
+  --c-on-success: 255 255 255;
+  --c-background: 247 246 243;
+  --c-on-background: 24 24 27;
+  --c-surface: 255 255 255;
+  --c-on-surface: 24 24 27;
+  --c-surface-container-lowest: 239 237 232;
+  --c-surface-container-low: 250 249 247;
+  --c-surface-container: 255 255 255;
+  --c-surface-container-high: 242 240 236;
+  --c-surface-container-highest: 231 228 222;
+  --c-on-surface-variant: 82 82 91;
+  --c-outline: 161 161 170;
+  --c-outline-variant: 224 221 215;
+  --c-inverse-surface: 24 24 27;
+  --c-inverse-on-surface: 250 250 250;
+}
+
+.dark {
+  /* Night Mode (Dark) — Deep Obsidian + Off-White + Warm Amber */
+  --c-primary: 255 184 112;
+  --c-on-primary: 44 22 0;
+  --c-primary-container: 74 40 0;
+  --c-on-primary-container: 255 220 190;
+  --c-secondary: 230 192 157;
+  --c-on-secondary: 43 23 2;
+  --c-secondary-container: 42 36 30;
+  --c-on-secondary-container: 237 224 216;
+  --c-tertiary: 130 209 239;
+  --c-on-tertiary: 0 31 40;
+  --c-tertiary-container: 0 53 68;
+  --c-on-tertiary-container: 184 234 255;
+  --c-error: 255 180 171;
+  --c-on-error: 65 0 2;
+  --c-error-container: 105 0 5;
+  --c-on-error-container: 255 218 214;
+  --c-success: 110 231 183;
+  --c-on-success: 2 44 34;
+  --c-background: 5 5 7;
+  --c-on-background: 244 244 245;
+  --c-surface: 9 9 11;
+  --c-on-surface: 244 244 245;
+  --c-surface-container-lowest: 5 5 7;
+  --c-surface-container-low: 17 17 20;
+  --c-surface-container: 24 24 28;
+  --c-surface-container-high: 34 34 40;
+  --c-surface-container-highest: 44 44 52;
+  --c-on-surface-variant: 161 161 170;
+  --c-outline: 113 113 122;
+  --c-outline-variant: 39 39 42;
+  --c-inverse-surface: 244 244 245;
+  --c-inverse-on-surface: 9 9 11;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+    background-color: rgb(var(--c-background));
+    color: rgb(var(--c-on-surface));
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+}
+
 .material-symbols-outlined {
   display: inline-block;
   width: 1em;

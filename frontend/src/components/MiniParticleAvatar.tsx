@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTheme } from './ThemeContext';
 
 interface MiniParticleAvatarProps {
   pulseKey?: number;
@@ -6,6 +7,12 @@ interface MiniParticleAvatarProps {
 }
 
 export function MiniParticleAvatar({ pulseKey = 0, className = 'w-full h-full' }: MiniParticleAvatarProps) {
+  const { isDark } = useTheme();
+  const isDarkRef = useRef(isDark);
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pulseRef = useRef(0);
 
@@ -79,11 +86,12 @@ export function MiniParticleAvatar({ pulseKey = 0, className = 'w-full h-full' }
     `;
     const fs = `
       precision mediump float;
+      uniform vec3 uColor;
       varying float vLit;
       void main() {
         vec2 d = gl_PointCoord - 0.5;
         if (dot(d, d) > 0.25) discard;
-        gl_FragColor = vec4(vec3(1.0, 0.85, 0.70) * vLit, vLit);
+        gl_FragColor = vec4(uColor * vLit, vLit);
       }
     `;
 
@@ -120,6 +128,7 @@ export function MiniParticleAvatar({ pulseKey = 0, className = 'w-full h-full' }
 
     const uTime = gl.getUniformLocation(prog, 'uTime');
     const uPulse = gl.getUniformLocation(prog, 'uPulse');
+    const uColor = gl.getUniformLocation(prog, 'uColor');
 
     let rafId = 0;
     function draw(now: number) {
@@ -136,7 +145,13 @@ export function MiniParticleAvatar({ pulseKey = 0, className = 'w-full h-full' }
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        if (isDarkRef.current) {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+          gl.uniform3f(uColor, 1.0, 0.85, 0.70);
+        } else {
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.uniform3f(uColor, 0.58, 0.31, 0.07);
+        }
         pulseRef.current *= 0.94;
         gl.uniform1f(uTime, now * 0.001);
         gl.uniform1f(uPulse, pulseRef.current);

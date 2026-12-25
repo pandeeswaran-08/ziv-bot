@@ -13,11 +13,13 @@ import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
+import com.ziv.assistant.alarm.AlarmHelper
 import com.ziv.assistant.bridge.BridgeEventManager
 import com.ziv.assistant.bridge.ZivNativeBridge
 import com.ziv.assistant.notifications.ZivNotificationManager
 import com.ziv.assistant.permissions.PermissionManager
 import com.ziv.assistant.storage.SecureTokenStorage
+import com.ziv.assistant.usage.ScreenTimeManager
 import com.ziv.assistant.voice.SpeechRecognitionManager
 import com.ziv.assistant.voice.TextToSpeechManager
 import com.ziv.assistant.webview.WebViewManager
@@ -100,6 +102,8 @@ class MainActivity : AppCompatActivity() {
         ttsManager = TextToSpeechManager(this, events)
         val tokenStorage = SecureTokenStorage(this)
         notificationManager = ZivNotificationManager(this).apply { ensureChannel() }
+        val screenTimeManager = ScreenTimeManager(this)
+        val alarmHelper = AlarmHelper(this)
 
         val bridge = ZivNativeBridge(
             context = this,
@@ -110,7 +114,9 @@ class MainActivity : AppCompatActivity() {
             speechManager = speechManager,
             ttsManager = ttsManager,
             tokenStorage = tokenStorage,
-            notificationManager = notificationManager
+            notificationManager = notificationManager,
+            screenTimeManager = screenTimeManager,
+            alarmHelper = alarmHelper
         )
 
         val webViewManager = WebViewManager(

@@ -55,7 +55,7 @@ class ZivNotificationManager(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "ziv_general"
-        private const val CHANNEL_NAME = "ZIV Assistant"
+        private const val CHANNEL_NAME = "ZIV Mini"
         private const val TEST_NOTIFICATION_ID = 1001
     }
 }

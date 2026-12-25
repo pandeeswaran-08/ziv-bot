@@ -15,10 +15,43 @@ const VOICE_OPTIONS: { id: VoiceSubState; label: string }[] = [
 export function VoiceModeScreen() {
   const [voiceState, setVoiceState] = useState<VoiceSubState>('voice');
   const [speakerOn, setSpeakerOn] = useState(true);
-  const [seconds, setSeconds] = useState(18);
-  const [transcript, setTranscript] = useState(
-    '"Move my 3 PM design sync to tomorrow morning and summarize the Q4 notes."'
-  );
+  const [seconds, setSeconds] = useState(0);
+  const [transcript, setTranscript] = useState('Tap Listen or Speak to talk with ZIV Mini.');
+  const [isResponding, setIsResponding] = useState(false);
+
+  const askVoiceAssistant = async (spokenText: string) => {
+    const clean = spokenText.trim();
+    if (!clean || isResponding) return;
+    setIsResponding(true);
+    setVoiceState('voice');
+    setTranscript(`"${clean}"`);
+
+    const apiBase =
+      (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
+      'http://127.0.0.1:8000';
+
+    try {
+      const res = await fetch(`${apiBase}/api/v1/voice/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ transcript: clean, language: 'en-IN' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.reply) {
+        throw new Error(data?.error?.message || 'Unable to reply right now.');
+      }
+      setTranscript(data.reply);
+      setVoiceState('speaking');
+      if (speakerOn) {
+        nativeBridge.speak(data.reply, 'en-IN');
+      }
+    } catch {
+      setTranscript('Voice assistant needs internet. Please try again.');
+      setVoiceState('listening');
+    } finally {
+      setIsResponding(false);
+    }
+  };
 
   useEffect(() => {
     if (voiceState === 'asleep') return;
@@ -28,14 +61,15 @@ export function VoiceModeScreen() {
 
   useEffect(() => {
     return nativeBridge.subscribe((event) => {
-      if (
-        (event.type === 'stt_result' || event.type === 'stt_partial') &&
-        typeof event.payload?.text === 'string'
-      ) {
+      if (event.type === 'stt_partial' && typeof event.payload?.text === 'string') {
         setTranscript(`"${event.payload.text}"`);
       }
+      if (event.type === 'stt_result' && typeof event.payload?.text === 'string') {
+        void askVoiceAssistant(event.payload.text);
+      }
     });
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speakerOn, isResponding]);
 
   const formattedTime = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -47,66 +81,65 @@ export function VoiceModeScreen() {
       nativeBridge.stopListening();
     }
     if (next === 'speaking' && speakerOn) {
-      nativeBridge.speak('Your 3 PM design sync has been moved to tomorrow morning.');
+      void askVoiceAssistant('Vanakkam! Say a friendly greeting in one short sentence.');
     } else {
       nativeBridge.stopSpeaking();
     }
   };
 
   return (
-    <div className="min-h-screen w-full bg-background text-on-surface flex flex-col justify-between relative overflow-x-hidden">
-      <header className="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-md bg-background/80 backdrop-blur-md">
+    <div className="min-h-[100dvh] w-full flex flex-col justify-between relative overflow-x-hidden">
+      <header className="sticky top-0 z-20 flex items-center justify-between px-page-margin py-gutter-sm bg-background/85 backdrop-blur-md">
         <div className="flex items-center gap-gutter-sm">
-          <span className="font-headline text-headline-md text-on-surface">Aether</span>
-          <span className="inline-flex items-center gap-gutter-xs rounded-full bg-surface-container border border-outline-variant px-gutter-sm py-gutter-xs font-label text-label-sm text-tertiary">
+          <span className="font-headline text-headline-md text-on-surface">ZIV Mini</span>
+          <span className="inline-flex items-center rounded-full bg-surface-container border border-outline-variant px-2.5 py-0.5 font-label text-label-sm text-tertiary">
             {voiceState.toUpperCase()}
           </span>
         </div>
         <button
           type="button"
-          aria-label="Toggle speaker output"
+          aria-label="Toggle speaker"
           onClick={() => {
             setSpeakerOn((on) => {
               if (on) nativeBridge.stopSpeaking();
               return !on;
             });
           }}
-          className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container-high"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:bg-surface-container-high transition-colors"
         >
           <span className="material-symbols-outlined text-title-md">{speakerOn ? 'volume_up' : 'volume_off'}</span>
         </button>
       </header>
 
-      <main className="flex-1 flex flex-col justify-between px-page-margin pb-gutter-lg gap-gutter-lg">
-        <section aria-label="Voice particle figure" className="relative flex-1 min-h-[360px] flex items-center justify-center rounded-xl bg-surface-container-lowest overflow-hidden">
-          <ParticleBust state={voiceState as AgentStateId} slotClassName="relative w-full h-[320px] pointer-events-none" />
+      <main className="flex-1 flex flex-col justify-between px-page-margin pb-gutter-lg gap-gutter-md">
+        <section className="relative flex-1 min-h-[280px] flex items-center justify-center rounded-xl bg-surface-container-lowest overflow-hidden">
+          <ParticleBust state={voiceState as AgentStateId} slotClassName="relative w-full h-[270px] pointer-events-none" />
         </section>
 
-        <section aria-label="Live transcript" className="flex flex-col gap-gutter-md">
-          <div className="rounded-lg bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
-            <div className="flex items-center justify-between gap-gutter-sm">
-              <span className="font-label text-label-sm text-tertiary">LIVE TRANSCRIPT</span>
-              <span className="font-label text-label-sm text-on-surface-variant tabular-nums">{formattedTime}</span>
+        <section className="flex flex-col gap-gutter-sm">
+          <div className="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-1">
+            <div className="flex items-center justify-between">
+              <span className="font-label text-[11px] text-tertiary">LIVE</span>
+              <span className="font-label text-[11px] text-on-surface-variant tabular-nums">{formattedTime}</span>
             </div>
-            <p className="font-body text-body-md text-on-surface text-pretty">{transcript}</p>
+            <p className="font-body text-body-sm text-on-surface text-pretty">{transcript}</p>
           </div>
 
-          <div role="radiogroup" aria-label="Voice mode state" className="grid grid-cols-4 gap-gutter-sm">
+          <div role="radiogroup" aria-label="Voice mode" className="grid grid-cols-4 gap-gutter-xs">
             {VOICE_OPTIONS.map((opt) => {
               const active = voiceState === opt.id;
               return (
                 <button
                   key={opt.id}
                   type="button"
-                  aria-pressed={active}
                   onClick={() => handleStateChange(opt.id)}
                   className={
                     active
-                      ? 'rounded-full bg-surface-container-highest border border-tertiary text-tertiary py-gutter-sm font-label text-label-sm transition-colors duration-state-change'
-                      : 'rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-gutter-sm font-label text-label-sm transition-colors duration-state-change'
+                      ? 'rounded-full bg-surface-container-highest border border-tertiary text-tertiary py-2 font-label text-label-sm'
+                      : 'rounded-full bg-surface-container border border-outline-variant text-on-surface-variant py-2 font-label text-label-sm'
                   }
                 >
-                  <span>{opt.label}</span>
+                  {opt.label}
                 </button>
               );
             })}
@@ -115,17 +148,17 @@ export function VoiceModeScreen() {
           <div className="flex items-center justify-center gap-gutter-xl pt-gutter-xs">
             <Link
               to="/"
-              aria-label="Return to text hub"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+              aria-label="Back to home"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface"
             >
               <span className="material-symbols-outlined text-title-md">keyboard</span>
             </Link>
 
             <button
               type="button"
-              aria-label="Toggle active microphone"
+              aria-label="Toggle microphone"
               onClick={() => handleStateChange(voiceState === 'asleep' ? 'listening' : 'asleep')}
-              className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary text-on-primary transition-transform duration-state-change active:scale-95"
+              className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary text-on-primary transition-transform active:scale-95"
             >
               <span className="material-symbols-outlined text-headline-lg" style={{ fontVariationSettings: "'FILL' 1" }}>
                 {voiceState === 'asleep' ? 'mic_off' : 'mic'}
@@ -134,8 +167,8 @@ export function VoiceModeScreen() {
 
             <Link
               to="/tasks"
-              aria-label="Open task feed"
-              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors duration-state-change"
+              aria-label="Open tasks"
+              className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface"
             >
               <span className="material-symbols-outlined text-title-md">checklist</span>
             </Link>
