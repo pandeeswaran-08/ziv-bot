@@ -55,6 +55,7 @@ export interface ZivNativeBridge {
   musicPause?(): void;
   musicStop?(): void;
   musicSetVolume?(volume: number): void;
+  musicSetSpeed?(speed: number): void;
   setTheme?(isDark: boolean): void;
 }
 
@@ -255,6 +256,10 @@ export const nativeBridge = {
 
   musicSetVolume(volume: number): void {
     window.ZivNative?.musicSetVolume?.(volume);
+  },
+
+  musicSetSpeed(speed: number): void {
+    window.ZivNative?.musicSetSpeed?.(speed);
   },
 
   setTheme(isDark: boolean): void {

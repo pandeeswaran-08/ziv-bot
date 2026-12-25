@@ -23,6 +23,7 @@ class MusicPlayerManager(
     private var mediaPlayer: MediaPlayer? = null
     private var currentUri: String? = null
     private var currentVolume: Float = 0.8f
+    private var currentSpeed: Float = 1.0f
 
     fun play(uriString: String) {
         synchronized(lock) {
@@ -52,6 +53,9 @@ class MusicPlayerManager(
                     )
                     setDataSource(context.applicationContext, Uri.parse(uriString))
                     setVolume(currentVolume, currentVolume)
+                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                        playbackParams = playbackParams.setSpeed(currentSpeed)
+                    }
                     isLooping = false
                     setOnCompletionListener {
                         emitState(false)
@@ -96,6 +100,21 @@ class MusicPlayerManager(
             currentVolume = volume.coerceIn(0f, 1f)
             runCatching {
                 mediaPlayer?.setVolume(currentVolume, currentVolume)
+            }
+        }
+    }
+
+    fun setSpeed(speed: Float) {
+        synchronized(lock) {
+            currentSpeed = speed.coerceIn(0.5f, 2.0f)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+                runCatching {
+                    mediaPlayer?.let { mp ->
+                        val wasPlaying = mp.isPlaying
+                        mp.playbackParams = mp.playbackParams.setSpeed(currentSpeed)
+                        if (!wasPlaying && mp.isPlaying) mp.pause()
+                    }
+                }
             }
         }
     }

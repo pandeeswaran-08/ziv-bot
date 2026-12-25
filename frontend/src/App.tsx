@@ -1,7 +1,8 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ThemeProvider } from './components/ThemeContext';
 import { AuthProvider, useAuth } from './components/AuthContext';
+import { SplashScreen } from './components/SplashScreen';
 import { LoginScreen } from './screens/LoginScreen';
 
 const AgentHubScreen = lazy(() =>
@@ -102,9 +103,12 @@ function AppRoutes() {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
   return (
     <ThemeProvider>
       <AuthProvider>
+        {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
         <div className="min-h-[100dvh] w-full bg-background text-on-surface flex justify-center transition-colors duration-200">
           <div className="w-full max-w-[460px] min-h-[100dvh] flex flex-col sm:border-x sm:border-outline-variant/40 relative">
             <HashRouter>

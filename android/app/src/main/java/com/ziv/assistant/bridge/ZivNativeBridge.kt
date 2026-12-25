@@ -301,6 +301,12 @@ class ZivNativeBridge(
     }
 
     @JavascriptInterface
+    fun musicSetSpeed(speed: Double) {
+        if (!isTrustedOrigin()) return
+        musicPlayerManager.setSpeed(speed.toFloat())
+    }
+
+    @JavascriptInterface
     fun setTheme(isDark: Boolean) {
         if (!isTrustedOrigin()) return
         mainHandler.post { onThemeChanged(isDark) }
