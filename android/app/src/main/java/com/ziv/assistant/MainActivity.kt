@@ -12,10 +12,12 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.button.MaterialButton
 import com.ziv.assistant.alarm.AlarmHelper
 import com.ziv.assistant.bridge.BridgeEventManager
 import com.ziv.assistant.bridge.ZivNativeBridge
+import com.ziv.assistant.music.MusicPlayerManager
 import com.ziv.assistant.notifications.ZivNotificationManager
 import com.ziv.assistant.permissions.PermissionManager
 import com.ziv.assistant.storage.SecureTokenStorage
@@ -31,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var speechManager: SpeechRecognitionManager
     private lateinit var ttsManager: TextToSpeechManager
     private lateinit var notificationManager: ZivNotificationManager
+    private lateinit var musicPlayerManager: MusicPlayerManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,6 +107,20 @@ class MainActivity : AppCompatActivity() {
         notificationManager = ZivNotificationManager(this).apply { ensureChannel() }
         val screenTimeManager = ScreenTimeManager(this)
         val alarmHelper = AlarmHelper(this)
+        musicPlayerManager = MusicPlayerManager(this, events)
+
+        val applySystemBars: (Boolean) -> Unit = { isDark ->
+            val bg = Color.parseColor(if (isDark) "#050507" else "#F5F4F0")
+            window.statusBarColor = bg
+            window.navigationBarColor = bg
+            root.setBackgroundColor(bg)
+            wv.setBackgroundColor(bg)
+            WindowInsetsControllerCompat(window, root).apply {
+                isAppearanceLightStatusBars = !isDark
+                isAppearanceLightNavigationBars = !isDark
+            }
+        }
+        applySystemBars(true)
 
         val bridge = ZivNativeBridge(
             context = this,
@@ -116,7 +133,9 @@ class MainActivity : AppCompatActivity() {
             tokenStorage = tokenStorage,
             notificationManager = notificationManager,
             screenTimeManager = screenTimeManager,
-            alarmHelper = alarmHelper
+            alarmHelper = alarmHelper,
+            musicPlayerManager = musicPlayerManager,
+            onThemeChanged = applySystemBars
         )
 
         val webViewManager = WebViewManager(
@@ -158,6 +177,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        musicPlayerManager.release()
         speechManager.destroy()
         ttsManager.shutdown()
         webView?.apply {

@@ -3,38 +3,38 @@
 @tailwind utilities;
 
 :root {
-  /* Day Mode (Light) — Warm Alabaster + Deep Charcoal + Burnt Amber */
-  --c-primary: 194 109 22;
+  /* Day Mode (Light) — Warm Ivory + Crisp White Cards + High-Contrast Charcoal */
+  --c-primary: 180 95 16;
   --c-on-primary: 255 255 255;
   --c-primary-container: 254 235 210;
-  --c-on-primary-container: 92 45 0;
-  --c-secondary: 138 90 43;
+  --c-on-primary-container: 84 40 0;
+  --c-secondary: 130 82 36;
   --c-on-secondary: 255 255 255;
-  --c-secondary-container: 243 237 229;
-  --c-on-secondary-container: 58 43 28;
-  --c-tertiary: 2 132 199;
+  --c-secondary-container: 241 236 228;
+  --c-on-secondary-container: 52 38 24;
+  --c-tertiary: 2 119 189;
   --c-on-tertiary: 255 255 255;
   --c-tertiary-container: 224 242 254;
-  --c-on-tertiary-container: 12 74 110;
-  --c-error: 220 38 38;
+  --c-on-tertiary-container: 10 66 98;
+  --c-error: 211 32 32;
   --c-on-error: 255 255 255;
   --c-error-container: 254 226 226;
-  --c-on-error-container: 127 29 29;
-  --c-success: 5 150 105;
+  --c-on-error-container: 120 24 24;
+  --c-success: 4 128 88;
   --c-on-success: 255 255 255;
-  --c-background: 247 246 243;
-  --c-on-background: 24 24 27;
+  --c-background: 245 244 240;
+  --c-on-background: 20 20 24;
   --c-surface: 255 255 255;
-  --c-on-surface: 24 24 27;
-  --c-surface-container-lowest: 239 237 232;
-  --c-surface-container-low: 250 249 247;
+  --c-on-surface: 20 20 24;
+  --c-surface-container-lowest: 236 234 229;
+  --c-surface-container-low: 250 249 246;
   --c-surface-container: 255 255 255;
-  --c-surface-container-high: 242 240 236;
-  --c-surface-container-highest: 231 228 222;
-  --c-on-surface-variant: 82 82 91;
-  --c-outline: 161 161 170;
-  --c-outline-variant: 224 221 215;
-  --c-inverse-surface: 24 24 27;
+  --c-surface-container-high: 240 238 233;
+  --c-surface-container-highest: 228 225 218;
+  --c-on-surface-variant: 75 80 90;
+  --c-outline: 145 148 156;
+  --c-outline-variant: 216 213 206;
+  --c-inverse-surface: 20 20 24;
   --c-inverse-on-surface: 250 250 250;
 }
 

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { nativeBridge } from '../services/nativeBridge';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -25,8 +26,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    nativeBridge.setTheme(isDark);
     try {
       window.localStorage.setItem('ziv-theme', theme);
     } catch {

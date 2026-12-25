@@ -1,14 +1,21 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { MiniParticleAvatar } from '../components/MiniParticleAvatar';
+import { useTheme } from '../components/ThemeContext';
+import { useAuth } from '../components/AuthContext';
+import { API_BASE_URL } from '../services/apiConfig';
 
 export function LoginScreen() {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
+  const { signIn } = useAuth();
+
   const [isSignUp, setIsSignUp] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const [bannerUrl, setBannerUrl] = useState<string | null>(() => {
@@ -43,7 +50,7 @@ export function LoginScreen() {
         try {
           window.localStorage.setItem(storageKey, dataUrl);
         } catch {
-          // ignore if image exceeds local quota
+          // ignore if image exceeds quota
         }
       }
     };
@@ -51,22 +58,71 @@ export function LoginScreen() {
     e.target.value = '';
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSignUp && !name.trim()) {
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = name.trim();
+
+    if (isSignUp && !cleanName) {
       setError('Enter your name.');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
+    if (!cleanEmail || !cleanEmail.includes('@')) {
       setError('Enter a valid email.');
       return;
     }
-    if (password.trim().length < 4) {
-      setError('Password must be at least 4 characters.');
+    if (password.length < 8 && isSignUp) {
+      setError('Password must be at least 8 characters.');
       return;
     }
+    if (!password) {
+      setError('Enter your password.');
+      return;
+    }
+
     setError('');
-    navigate('/');
+    setLoading(true);
+    try {
+      if (isSignUp) {
+        const regRes = await fetch(`${API_BASE_URL}/api/v1/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: cleanEmail,
+            password,
+            display_name: cleanName,
+          }),
+        });
+        const regData = await regRes.json().catch(() => ({}));
+        if (!regRes.ok) {
+          throw new Error(regData?.error?.message || 'Could not create account.');
+        }
+      }
+
+      const loginRes = await fetch(`${API_BASE_URL}/api/v1/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
+      });
+      const loginData = await loginRes.json().catch(() => ({}));
+      if (!loginRes.ok || !loginData?.access_token) {
+        throw new Error(loginData?.error?.message || 'Invalid email or password.');
+      }
+
+      signIn(
+        {
+          email: cleanEmail,
+          name: cleanName || cleanEmail.split('@')[0],
+        },
+        loginData.access_token
+      );
+      navigate('/', { replace: true });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to sign in right now.';
+      setError(msg);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -86,22 +142,18 @@ export function LoginScreen() {
         onChange={(e) => handleImagePick(e, setPhotoUrl, 'ziv-profile-photo')}
       />
 
-      {/* Compact Header */}
+      {/* Header */}
       <header className="flex items-center justify-between">
-        <Link
-          to="/"
-          aria-label="Back to home"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <span className="material-symbols-outlined text-title-md">arrow_back</span>
-        </Link>
         <span className="font-headline text-title-md text-on-surface tracking-tight">ZIV Mini</span>
         <button
           type="button"
-          onClick={() => navigate('/')}
-          className="font-label text-[12px] text-on-surface-variant hover:text-primary transition-colors px-2 py-1"
+          aria-label={isDark ? 'Switch to day mode' : 'Switch to night mode'}
+          onClick={toggleTheme}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container border border-outline-variant text-primary hover:bg-surface-container-high transition-colors"
         >
-          Skip
+          <span className="material-symbols-outlined text-title-md">
+            {isDark ? 'light_mode' : 'dark_mode'}
+          </span>
         </button>
       </header>
 
@@ -143,7 +195,7 @@ export function LoginScreen() {
           </div>
 
           <div className="relative -mt-9">
-            <div className="w-[72px] h-[72px] rounded-full bg-surface-container-lowest border-2 border-background ring-1 ring-primary/40 shadow-[0_0_24px_rgba(255,184,112,0.18)] overflow-hidden flex items-center justify-center">
+            <div className="w-[72px] h-[72px] rounded-full bg-surface-container-lowest border-2 border-background ring-1 ring-primary/40 overflow-hidden flex items-center justify-center">
               {photoUrl ? (
                 <img src={photoUrl} alt="Profile photo" className="w-full h-full object-cover" />
               ) : (
@@ -154,7 +206,7 @@ export function LoginScreen() {
               type="button"
               aria-label="Upload profile photo"
               onClick={() => photoInputRef.current?.click()}
-              className="absolute bottom-0 right-0 inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary border-2 border-background shadow-sm"
+              className="absolute bottom-0 right-0 inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary border-2 border-background"
             >
               <span className="material-symbols-outlined text-[13px]">photo_camera</span>
             </button>
@@ -165,7 +217,7 @@ export function LoginScreen() {
               {isSignUp ? 'Create account' : 'Welcome back'}
             </h1>
             <p className="font-body text-body-sm text-on-surface-variant">
-              {isSignUp ? 'Personalize your profile and start.' : 'Sign in to ZIV Mini.'}
+              {isSignUp ? 'Create your ZIV Mini account to get started.' : 'Sign in to continue to ZIV Mini.'}
             </p>
           </div>
         </div>
@@ -173,9 +225,8 @@ export function LoginScreen() {
         {/* Auth Card */}
         <form
           onSubmit={handleSubmit}
-          className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
+          className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm shadow-sm"
         >
-          {/* Segmented Mode Switcher */}
           <div
             role="tablist"
             aria-label="Account mode"
@@ -257,7 +308,7 @@ export function LoginScreen() {
               autoComplete={isSignUp ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
+              placeholder={isSignUp ? 'Password (min 8 chars)' : 'Password'}
               className="w-full rounded-lg bg-surface-container-low border border-outline-variant pl-10 pr-10 py-2.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:border-primary focus:ring-0"
             />
             <button
@@ -273,23 +324,24 @@ export function LoginScreen() {
           </label>
 
           {error && (
-            <p className="font-body text-[12px] text-error rounded-md bg-error-container/40 border border-error/30 px-3 py-1.5">
+            <p className="font-body text-[12px] text-error rounded-md bg-error-container/50 border border-error/30 px-3 py-1.5">
               {error}
             </p>
           )}
 
           <button
             type="submit"
-            className="w-full rounded-full bg-primary text-on-primary py-2.5 mt-1 font-label text-label-lg hover:opacity-90 transition-opacity active:scale-[0.99]"
+            disabled={loading}
+            className="w-full rounded-full bg-primary text-on-primary py-2.5 mt-1 font-label text-label-lg hover:opacity-90 transition-opacity active:scale-[0.99] disabled:opacity-60"
           >
-            {isSignUp ? 'Create account' : 'Sign in'}
+            {loading ? 'Please wait...' : isSignUp ? 'Create account' : 'Sign in'}
           </button>
         </form>
       </main>
 
       <footer className="text-center pb-1">
         <p className="font-label text-[11px] text-on-surface-variant">
-          Your notes, alarms &amp; songs stay private on your device.
+          Private personal workspace · ZIV Mini
         </p>
       </footer>
     </div>

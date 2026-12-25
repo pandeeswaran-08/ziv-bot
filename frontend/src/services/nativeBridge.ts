@@ -51,6 +51,11 @@ export interface ZivNativeBridge {
   cancelAlarm?(requestId: string, alarmId: number): void;
   previewAlarmSong?(requestId: string, songUri: string): void;
   stopAlarmSong?(requestId: string): void;
+  musicPlay?(uri: string): void;
+  musicPause?(): void;
+  musicStop?(): void;
+  musicSetVolume?(volume: number): void;
+  setTheme?(isDark: boolean): void;
 }
 
 declare global {
@@ -234,5 +239,25 @@ export const nativeBridge = {
     const requestId = nextRequestId('alarm-stop');
     window.ZivNative?.stopAlarmSong?.(requestId);
     return requestId;
+  },
+
+  musicPlay(uri: string): void {
+    window.ZivNative?.musicPlay?.(uri);
+  },
+
+  musicPause(): void {
+    window.ZivNative?.musicPause?.();
+  },
+
+  musicStop(): void {
+    window.ZivNative?.musicStop?.();
+  },
+
+  musicSetVolume(volume: number): void {
+    window.ZivNative?.musicSetVolume?.(volume);
+  },
+
+  setTheme(isDark: boolean): void {
+    window.ZivNative?.setTheme?.(isDark);
   },
 };

@@ -11,6 +11,7 @@ import android.webkit.WebView
 import com.ziv.assistant.BuildConfig
 import com.ziv.assistant.alarm.AlarmHelper
 import com.ziv.assistant.alarm.AlarmPlayer
+import com.ziv.assistant.music.MusicPlayerManager
 import com.ziv.assistant.notifications.ZivNotificationManager
 import com.ziv.assistant.permissions.PermissionManager
 import com.ziv.assistant.storage.SecureTokenStorage
@@ -32,7 +33,9 @@ class ZivNativeBridge(
     private val tokenStorage: SecureTokenStorage,
     private val notificationManager: ZivNotificationManager,
     private val screenTimeManager: ScreenTimeManager,
-    private val alarmHelper: AlarmHelper
+    private val alarmHelper: AlarmHelper,
+    private val musicPlayerManager: MusicPlayerManager,
+    private val onThemeChanged: (Boolean) -> Unit
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -271,5 +274,35 @@ class ZivNativeBridge(
         if (!isTrustedOrigin()) return
         AlarmPlayer.stop()
         events.emit("alarm_preview", sanitizeId(requestId), JSONObject().put("playing", false))
+    }
+
+    @JavascriptInterface
+    fun musicPlay(uri: String?) {
+        if (!isTrustedOrigin() || uri.isNullOrBlank()) return
+        musicPlayerManager.play(uri)
+    }
+
+    @JavascriptInterface
+    fun musicPause() {
+        if (!isTrustedOrigin()) return
+        musicPlayerManager.pause()
+    }
+
+    @JavascriptInterface
+    fun musicStop() {
+        if (!isTrustedOrigin()) return
+        musicPlayerManager.stop()
+    }
+
+    @JavascriptInterface
+    fun musicSetVolume(volume: Double) {
+        if (!isTrustedOrigin()) return
+        musicPlayerManager.setVolume(volume.toFloat())
+    }
+
+    @JavascriptInterface
+    fun setTheme(isDark: Boolean) {
+        if (!isTrustedOrigin()) return
+        mainHandler.post { onThemeChanged(isDark) }
     }
 }

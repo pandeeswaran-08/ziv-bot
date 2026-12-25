@@ -1,20 +1,20 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AgentHubScreen } from './screens/AgentHubScreen';
 import { ThemeProvider } from './components/ThemeContext';
+import { AuthProvider, useAuth } from './components/AuthContext';
+import { LoginScreen } from './screens/LoginScreen';
 
+const AgentHubScreen = lazy(() =>
+  import('./screens/AgentHubScreen').then((m) => ({ default: m.AgentHubScreen }))
+);
 const ChatScreen = lazy(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen })));
 const TasksScreen = lazy(() => import('./screens/TasksScreen').then((m) => ({ default: m.TasksScreen })));
 const NotesPdfsScreen = lazy(() =>
   import('./screens/NotesPdfsScreen').then((m) => ({ default: m.NotesPdfsScreen }))
 );
-const KnowledgeBaseScreen = lazy(() =>
-  import('./screens/KnowledgeBaseScreen').then((m) => ({ default: m.KnowledgeBaseScreen }))
-);
 const VoiceModeScreen = lazy(() =>
   import('./screens/VoiceModeScreen').then((m) => ({ default: m.VoiceModeScreen }))
 );
-const LoginScreen = lazy(() => import('./screens/LoginScreen').then((m) => ({ default: m.LoginScreen })));
 const MusicScreen = lazy(() => import('./screens/MusicScreen').then((m) => ({ default: m.MusicScreen })));
 
 function RouteFallback() {
@@ -25,28 +25,85 @@ function RouteFallback() {
   );
 }
 
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function AppRoutes() {
+  const { user } = useAuth();
+
+  return (
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginScreen />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <AgentHubScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/chat"
+          element={
+            <RequireAuth>
+              <ChatScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/tasks"
+          element={
+            <RequireAuth>
+              <TasksScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notes"
+          element={
+            <RequireAuth>
+              <NotesPdfsScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/voice"
+          element={
+            <RequireAuth>
+              <VoiceModeScreen />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/music"
+          element={
+            <RequireAuth>
+              <MusicScreen />
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
 export default function App() {
   return (
     <ThemeProvider>
-      <div className="min-h-[100dvh] w-full bg-background text-on-surface flex justify-center transition-colors duration-200">
-        <div className="w-full max-w-[460px] min-h-[100dvh] flex flex-col sm:border-x sm:border-outline-variant/40 relative">
-          <HashRouter>
-            <Suspense fallback={<RouteFallback />}>
-              <Routes>
-                <Route path="/" element={<AgentHubScreen />} />
-                <Route path="/chat" element={<ChatScreen />} />
-                <Route path="/tasks" element={<TasksScreen />} />
-                <Route path="/notes" element={<NotesPdfsScreen />} />
-                <Route path="/knowledge" element={<KnowledgeBaseScreen />} />
-                <Route path="/voice" element={<VoiceModeScreen />} />
-                <Route path="/login" element={<LoginScreen />} />
-                <Route path="/music" element={<MusicScreen />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-            </Suspense>
-          </HashRouter>
+      <AuthProvider>
+        <div className="min-h-[100dvh] w-full bg-background text-on-surface flex justify-center transition-colors duration-200">
+          <div className="w-full max-w-[460px] min-h-[100dvh] flex flex-col sm:border-x sm:border-outline-variant/40 relative">
+            <HashRouter>
+              <AppRoutes />
+            </HashRouter>
+          </div>
         </div>
-      </div>
+      </AuthProvider>
     </ThemeProvider>
   );
 }

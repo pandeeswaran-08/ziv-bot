@@ -1,19 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { MiniParticleAvatar } from '../components/MiniParticleAvatar';
 import { BottomNav } from '../components/BottomNav';
 import { nativeBridge } from '../services/nativeBridge';
 
 type ViewTab = 'tasks' | 'routine' | 'alarm' | 'spending';
-type TaskStatus = 'approval' | 'running' | 'done';
+type TaskStatus = 'open' | 'done';
 
 interface TaskItem {
   id: string;
   title: string;
   status: TaskStatus;
-  badge: string;
-  badgeColor: string;
   description: string;
-  progress?: number;
 }
 
 interface RoutineItem {
@@ -28,76 +24,8 @@ interface ExpenseItem {
   id: string;
   category: 'Food' | 'Travel' | 'Bills' | 'Shopping' | 'Other';
   amount: number;
+  date: string;
 }
-
-const INITIAL_TASKS: TaskItem[] = [
-  {
-    id: 't1',
-    title: 'Flight check-in ready',
-    status: 'approval',
-    badge: 'ACTION',
-    badgeColor: 'text-tertiary',
-    description: 'Seat 14A available for tomorrow at 7:45 AM.',
-  },
-  {
-    id: 't2',
-    title: 'Monthly expense check',
-    status: 'running',
-    badge: '3/5',
-    badgeColor: 'text-primary tabular-nums',
-    description: 'Matching 12 receipts with your December list.',
-    progress: 60,
-  },
-  {
-    id: 't3',
-    title: 'Morning inbox sort',
-    status: 'done',
-    badge: '09:14',
-    badgeColor: 'text-success tabular-nums',
-    description: 'Sorted 14 emails and drafted 2 replies.',
-  },
-];
-
-const INITIAL_ROUTINES: RoutineItem[] = [
-  { id: 'r1', title: 'Morning walk', time: '6:30 AM', streak: 12, done: true },
-  { id: 'r2', title: 'Water & breakfast', time: '7:30 AM', streak: 8, done: true },
-  { id: 'r3', title: 'Deep focus work', time: '9:00 AM', streak: 5, done: true },
-  { id: 'r4', title: 'Evening workout', time: '6:00 PM', streak: 4, done: false },
-  { id: 'r5', title: 'Read before sleep', time: '10:30 PM', streak: 6, done: false },
-];
-
-const WEEK_HISTORY = [
-  { day: 'M', pct: 80 },
-  { day: 'T', pct: 100 },
-  { day: 'W', pct: 60 },
-  { day: 'T', pct: 80 },
-  { day: 'F', pct: 100 },
-  { day: 'S', pct: 40 },
-];
-
-const MONTHLY_HISTORY = [
-  { month: 'Jul', amount: 16200 },
-  { month: 'Aug', amount: 19400 },
-  { month: 'Sep', amount: 15800 },
-  { month: 'Oct', amount: 22100 },
-  { month: 'Nov', amount: 17900 },
-];
-
-const CATEGORY_COLORS: Record<ExpenseItem['category'], string> = {
-  Food: 'bg-primary',
-  Travel: 'bg-tertiary',
-  Bills: 'bg-success',
-  Shopping: 'bg-secondary',
-  Other: 'bg-outline',
-};
-
-const INITIAL_EXPENSES: ExpenseItem[] = [
-  { id: 'e1', category: 'Food', amount: 6200 },
-  { id: 'e2', category: 'Travel', amount: 4100 },
-  { id: 'e3', category: 'Bills', amount: 3850 },
-  { id: 'e4', category: 'Shopping', amount: 2800 },
-  { id: 'e5', category: 'Other', amount: 1500 },
-];
 
 interface ScreenTimeApp {
   name: string;
@@ -108,19 +36,24 @@ interface ScreenTimeState {
   permissionGranted: boolean;
   totalMinutes: number;
   apps: ScreenTimeApp[];
-  isPreview: boolean;
 }
 
-const PREVIEW_SCREEN_TIME: ScreenTimeState = {
-  permissionGranted: true,
-  totalMinutes: 222,
-  isPreview: true,
-  apps: [
-    { name: 'Instagram', minutes: 74 },
-    { name: 'YouTube', minutes: 62 },
-    { name: 'WhatsApp', minutes: 48 },
-    { name: 'Chrome', minutes: 38 },
-  ],
+interface AlarmItem {
+  id: number;
+  time: string;
+  label: string;
+  songName: string;
+  songUri: string;
+  enabled: boolean;
+}
+
+const CATEGORIES = ['Food', 'Travel', 'Bills', 'Shopping', 'Other'] as const;
+const CATEGORY_COLORS: Record<ExpenseItem['category'], string> = {
+  Food: 'bg-primary',
+  Travel: 'bg-tertiary',
+  Bills: 'bg-success',
+  Shopping: 'bg-secondary',
+  Other: 'bg-outline',
 };
 
 function formatDuration(totalMinutes: number): string {
@@ -128,26 +61,6 @@ function formatDuration(totalMinutes: number): string {
   const m = totalMinutes % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
-
-interface AlarmItem {
-  id: number;
-  time: string; // HH:mm
-  label: string;
-  songName: string;
-  songUri: string;
-  enabled: boolean;
-}
-
-const INITIAL_ALARMS: AlarmItem[] = [
-  {
-    id: 2101,
-    time: '06:30',
-    label: 'Morning walk',
-    songName: 'Default alarm tone',
-    songUri: '',
-    enabled: true,
-  },
-];
 
 function formatTime12h(hhmm: string): string {
   const [hStr, mStr] = hhmm.split(':');
@@ -166,28 +79,55 @@ function loadSaved<T>(key: string, fallback: T): T {
   }
 }
 
-const MONTHLY_BUDGET = 25000;
-
 export function TasksScreen() {
   const [view, setView] = useState<ViewTab>('routine');
-  const [filter, setFilter] = useState<'all' | TaskStatus>('all');
-  const [tasks, setTasks] = useState<TaskItem[]>(() => loadSaved('ziv-tasks', INITIAL_TASKS));
-  const [routines, setRoutines] = useState<RoutineItem[]>(() => loadSaved('ziv-routines', INITIAL_ROUTINES));
-  const [newRoutine, setNewRoutine] = useState('');
-  const [newRoutineTime, setNewRoutineTime] = useState('8:00 PM');
-  const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
-  const [editRoutineTitle, setEditRoutineTitle] = useState('');
-  const [editRoutineTime, setEditRoutineTime] = useState('');
-
+  const [tasks, setTasks] = useState<TaskItem[]>(() => loadSaved('ziv-tasks-v2', []));
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskDesc, setNewTaskDesc] = useState('');
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editTaskTitle, setEditTaskTitle] = useState('');
   const [editTaskDesc, setEditTaskDesc] = useState('');
 
-  const [screenTime, setScreenTime] = useState<ScreenTimeState>(
-    nativeBridge.isAndroidApp()
-      ? { permissionGranted: false, totalMinutes: 0, apps: [], isPreview: false }
-      : PREVIEW_SCREEN_TIME
-  );
+  const [routines, setRoutines] = useState<RoutineItem[]>(() => loadSaved('ziv-routines-v2', []));
+  const [newRoutine, setNewRoutine] = useState('');
+  const [newRoutineTime, setNewRoutineTime] = useState('7:00 AM');
+  const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
+  const [editRoutineTitle, setEditRoutineTitle] = useState('');
+  const [editRoutineTime, setEditRoutineTime] = useState('');
+
+  const [expenses, setExpenses] = useState<ExpenseItem[]>(() => loadSaved('ziv-expenses-v2', []));
+  const [budget, setBudget] = useState<number>(() => loadSaved('ziv-budget-v2', 10000));
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetInput, setBudgetInput] = useState(String(budget));
+  const [expAmount, setExpAmount] = useState('');
+  const [expCategory, setExpCategory] = useState<ExpenseItem['category']>('Food');
+
+  const [alarms, setAlarms] = useState<AlarmItem[]>(() => loadSaved('ziv-alarms-v2', []));
+  const [alarmTime, setAlarmTime] = useState('07:00');
+  const [alarmLabel, setAlarmLabel] = useState('');
+  const [alarmSongName, setAlarmSongName] = useState('Default alarm tone');
+  const [alarmSongUri, setAlarmSongUri] = useState('');
+  const [playingAlarmId, setPlayingAlarmId] = useState<number | null>(null);
+  const webAudioInputRef = useRef<HTMLInputElement | null>(null);
+  const webAudioPlayerRef = useRef<HTMLAudioElement | null>(null);
+
+  const [screenTime, setScreenTime] = useState<ScreenTimeState>({
+    permissionGranted: false,
+    totalMinutes: 0,
+    apps: [],
+  });
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('ziv-tasks-v2', JSON.stringify(tasks));
+      window.localStorage.setItem('ziv-routines-v2', JSON.stringify(routines));
+      window.localStorage.setItem('ziv-expenses-v2', JSON.stringify(expenses));
+      window.localStorage.setItem('ziv-budget-v2', JSON.stringify(budget));
+      window.localStorage.setItem('ziv-alarms-v2', JSON.stringify(alarms));
+    } catch {
+      // ignore storage errors
+    }
+  }, [tasks, routines, expenses, budget, alarms]);
 
   useEffect(() => {
     const unsubscribe = nativeBridge.subscribe((event) => {
@@ -197,7 +137,6 @@ export function TasksScreen() {
           permissionGranted: Boolean(p.permissionGranted),
           totalMinutes: typeof p.totalMinutes === 'number' ? p.totalMinutes : 0,
           apps: Array.isArray(p.apps) ? (p.apps as ScreenTimeApp[]) : [],
-          isPreview: false,
         });
       }
       if (event.type === 'audio_selected' && event.payload) {
@@ -219,22 +158,74 @@ export function TasksScreen() {
     return unsubscribe;
   }, []);
 
+  // Stop any alarm preview when leaving the screen
+  useEffect(() => {
+    return () => {
+      if (nativeBridge.isAndroidApp()) nativeBridge.stopAlarmSong();
+      webAudioPlayerRef.current?.pause();
+    };
+  }, []);
+
+  const routineDoneCount = routines.filter((r) => r.done).length;
+  const routinePct = routines.length ? Math.round((routineDoneCount / routines.length) * 100) : 0;
+
+  const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const remainingBudget = budget - totalSpent;
+  const budgetPct = budget > 0 ? Math.min(100, Math.round((totalSpent / budget) * 100)) : 0;
+
+  const categoryTotals = CATEGORIES.map((cat) => ({
+    category: cat,
+    total: expenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
+  }))
+    .filter((c) => c.total > 0)
+    .sort((a, b) => b.total - a.total);
+
+  const openTaskCount = tasks.filter((t) => t.status === 'open').length;
+
+  const addRoutine = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newRoutine.trim();
+    if (!title) return;
+    setRoutines((prev) => [
+      ...prev,
+      { id: `r-${Date.now()}`, title, time: newRoutineTime.trim() || 'Anytime', streak: 0, done: false },
+    ]);
+    setNewRoutine('');
+  };
+
+  const addTask = (e: React.FormEvent) => {
+    e.preventDefault();
+    const title = newTaskTitle.trim();
+    if (!title) return;
+    setTasks((prev) => [
+      { id: `t-${Date.now()}`, title, description: newTaskDesc.trim(), status: 'open' },
+      ...prev,
+    ]);
+    setNewTaskTitle('');
+    setNewTaskDesc('');
+  };
+
+  const addExpense = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = Number(expAmount);
+    if (!amt || amt <= 0) return;
+    setExpenses((prev) => [
+      { id: `e-${Date.now()}`, category: expCategory, amount: Math.round(amt), date: new Date().toLocaleDateString('en-IN') },
+      ...prev,
+    ]);
+    setExpAmount('');
+  };
+
   const handlePickSong = () => {
-    if (nativeBridge.isAndroidApp()) {
-      nativeBridge.pickAudio();
-    } else {
-      webAudioInputRef.current?.click();
-    }
+    if (nativeBridge.isAndroidApp()) nativeBridge.pickAudio();
+    else webAudioInputRef.current?.click();
   };
 
   const handleTogglePreview = (alarm: AlarmItem) => {
     if (playingAlarmId === alarm.id) {
-      if (nativeBridge.isAndroidApp()) {
-        nativeBridge.stopAlarmSong();
-      } else {
-        webAudioPlayerRef.current?.pause();
-        webAudioPlayerRef.current = null;
-      }
+      if (nativeBridge.isAndroidApp()) nativeBridge.stopAlarmSong();
+      webAudioPlayerRef.current?.pause();
+      webAudioPlayerRef.current = null;
       setPlayingAlarmId(null);
       return;
     }
@@ -254,88 +245,15 @@ export function TasksScreen() {
     e.preventDefault();
     const id = Math.floor(Date.now() % 100000);
     const [hStr, mStr] = alarmTime.split(':');
-    const hour = Number(hStr);
-    const minute = Number(mStr);
     const label = alarmLabel.trim() || 'Alarm';
-    const next: AlarmItem = {
-      id,
-      time: alarmTime,
-      label,
-      songName: alarmSongName,
-      songUri: alarmSongUri,
-      enabled: true,
-    };
-    setAlarms((prev) => [next, ...prev]);
+    setAlarms((prev) => [
+      { id, time: alarmTime, label, songName: alarmSongName, songUri: alarmSongUri, enabled: true },
+      ...prev,
+    ]);
     if (nativeBridge.isAndroidApp()) {
-      nativeBridge.scheduleAlarm(id, hour, minute, label, alarmSongUri);
+      nativeBridge.scheduleAlarm(id, Number(hStr), Number(mStr), label, alarmSongUri);
     }
     setAlarmLabel('');
-  };
-
-  const [expenses, setExpenses] = useState<ExpenseItem[]>(() => loadSaved('ziv-expenses', INITIAL_EXPENSES));
-  const [selectedMonth, setSelectedMonth] = useState('Dec');
-  const [expAmount, setExpAmount] = useState('');
-  const [expCategory, setExpCategory] = useState<ExpenseItem['category']>('Food');
-
-  const [alarms, setAlarms] = useState<AlarmItem[]>(() => loadSaved('ziv-alarms', INITIAL_ALARMS));
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem('ziv-tasks', JSON.stringify(tasks));
-      window.localStorage.setItem('ziv-routines', JSON.stringify(routines));
-      window.localStorage.setItem('ziv-expenses', JSON.stringify(expenses));
-      window.localStorage.setItem('ziv-alarms', JSON.stringify(alarms));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [tasks, routines, expenses, alarms]);
-  const [alarmTime, setAlarmTime] = useState('07:00');
-  const [alarmLabel, setAlarmLabel] = useState('Wake up');
-  const [alarmSongName, setAlarmSongName] = useState('Default alarm tone');
-  const [alarmSongUri, setAlarmSongUri] = useState('');
-  const [playingAlarmId, setPlayingAlarmId] = useState<number | null>(null);
-  const webAudioInputRef = useRef<HTMLInputElement | null>(null);
-  const webAudioPlayerRef = useRef<HTMLAudioElement | null>(null);
-
-  const visibleTasks = filter === 'all' ? tasks : tasks.filter((t) => t.status === filter);
-  const activeCount = tasks.filter((t) => t.status !== 'done').length;
-
-  const routineDoneCount = routines.filter((r) => r.done).length;
-  const routinePct = routines.length ? Math.round((routineDoneCount / routines.length) * 100) : 0;
-
-  const decTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
-  const allMonths = [...MONTHLY_HISTORY, { month: 'Dec', amount: decTotal }];
-  const maxMonthAmt = Math.max(...allMonths.map((m) => m.amount), 1);
-  const selectedMonthAmt = allMonths.find((m) => m.month === selectedMonth)?.amount ?? decTotal;
-  const remainingBudget = MONTHLY_BUDGET - decTotal;
-  const budgetPct = Math.min(100, Math.round((decTotal / MONTHLY_BUDGET) * 100));
-
-  const categoryTotals = (['Food', 'Travel', 'Bills', 'Shopping', 'Other'] as const)
-    .map((cat) => ({
-      category: cat,
-      total: expenses.filter((e) => e.category === cat).reduce((s, e) => s + e.amount, 0),
-    }))
-    .filter((c) => c.total > 0)
-    .sort((a, b) => b.total - a.total);
-
-  const addRoutine = (e: React.FormEvent) => {
-    e.preventDefault();
-    const title = newRoutine.trim();
-    if (!title) return;
-    setRoutines((prev) => [
-      ...prev,
-      { id: `r-${Date.now()}`, title, time: newRoutineTime.trim() || 'Anytime', streak: 0, done: false },
-    ]);
-    setNewRoutine('');
-  };
-
-  const addExpense = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amt = Number(expAmount);
-    if (!amt || amt <= 0) return;
-    setExpenses((prev) => [...prev, { id: `e-${Date.now()}`, category: expCategory, amount: Math.round(amt) }]);
-    setSelectedMonth('Dec');
-    setExpAmount('');
   };
 
   return (
@@ -344,19 +262,19 @@ export function TasksScreen() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-gutter-sm">
             <span className="font-headline text-headline-md text-on-surface">Daily</span>
-            {view !== 'routine' && (
-              <span className="inline-flex items-center rounded-full bg-surface-container border border-outline-variant px-2.5 py-0.5 font-label text-label-sm text-primary tabular-nums">
-                {view === 'alarm'
-                  ? `${alarms.filter((a) => a.enabled).length} ON`
-                  : view === 'spending'
-                  ? `₹${decTotal.toLocaleString('en-IN')}`
-                  : `${activeCount} OPEN`}
+            {view === 'alarm' && alarms.filter((a) => a.enabled).length > 0 && (
+              <span className="rounded-full bg-surface-container border border-outline-variant px-2.5 py-0.5 font-label text-label-sm text-primary tabular-nums">
+                {alarms.filter((a) => a.enabled).length} ON
+              </span>
+            )}
+            {view === 'tasks' && openTaskCount > 0 && (
+              <span className="rounded-full bg-surface-container border border-outline-variant px-2.5 py-0.5 font-label text-label-sm text-primary tabular-nums">
+                {openTaskCount} OPEN
               </span>
             )}
           </div>
         </div>
 
-        {/* Main Switcher */}
         <div role="tablist" aria-label="Daily views" className="grid grid-cols-4 gap-1 rounded-full bg-surface-container p-1 border border-outline-variant">
           {[
             { id: 'routine', label: 'Routine' },
@@ -388,29 +306,24 @@ export function TasksScreen() {
       <main className="flex-1 flex flex-col gap-gutter-sm px-page-margin pb-gutter-md pt-gutter-xs">
         {view === 'routine' && (
           <>
-            {/* Routine Progress Summary — Real SVG Ring, No Redundant Bar */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md">
+            {/* Progress Ring Card */}
+            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex items-center justify-between gap-gutter-md shadow-sm">
               <div className="flex flex-col gap-0.5">
                 <span className="font-label text-[11px] tracking-wider text-on-surface-variant">TODAY’S ROUTINE</span>
                 <span className="font-headline text-headline-lg text-on-surface tabular-nums">
                   {routineDoneCount} / {routines.length} done
                 </span>
                 <span className="font-body text-[12px] text-on-surface-variant">
-                  {routines.length - routineDoneCount === 0
-                    ? 'All habits complete for today'
-                    : `${routines.length - routineDoneCount} left to complete`}
+                  {routines.length === 0
+                    ? 'Add your daily habits below'
+                    : routines.length - routineDoneCount === 0
+                    ? 'All complete for today'
+                    : `${routines.length - routineDoneCount} left`}
                 </span>
               </div>
               <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
                 <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-                  <circle
-                    cx="28"
-                    cy="28"
-                    r="23"
-                    fill="none"
-                    className="stroke-surface-container-highest"
-                    strokeWidth="4.5"
-                  />
+                  <circle cx="28" cy="28" r="23" fill="none" className="stroke-surface-container-highest" strokeWidth="4.5" />
                   <circle
                     cx="28"
                     cy="28"
@@ -429,81 +342,40 @@ export function TasksScreen() {
               </div>
             </section>
 
-            {/* Weekly Consistency Chart — Sleek Slim Bars */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-label text-[11px] tracking-wider text-on-surface-variant">THIS WEEK</span>
-                <span className="inline-flex items-center rounded-full bg-success/10 border border-success/30 px-2 py-0.5 font-label text-[11px] text-success tabular-nums">
-                  Avg {Math.round([...WEEK_HISTORY.map((w) => w.pct), routinePct].reduce((a, b) => a + b, 0) / 7)}%
-                </span>
-              </div>
-              <div className="grid grid-cols-7 gap-1 items-end h-[88px] pt-1">
-                {[...WEEK_HISTORY, { day: 'Now', pct: routinePct }].map((bar, idx) => {
-                  const isToday = idx === 6;
-                  return (
-                    <div key={`${bar.day}-${idx}`} className="flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span
-                        className={`font-label text-[10px] leading-none tabular-nums ${
-                          isToday ? 'text-primary font-semibold' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {bar.pct}%
-                      </span>
-                      <div className="w-3 flex-1 flex items-end bg-surface-container-highest/60 rounded-full overflow-hidden">
-                        <div
-                          className={`w-full rounded-full transition-all duration-300 ${
-                            isToday ? 'bg-primary' : 'bg-tertiary/85'
-                          }`}
-                          style={{ height: `${Math.max(10, bar.pct)}%` }}
-                        />
-                      </div>
-                      <span
-                        className={`font-label text-[10px] leading-none ${
-                          isToday ? 'text-primary font-semibold' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {bar.day}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Screen Time Card — Compact Color-Coded Bars */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-2.5">
+            {/* Screen Time (Real Android Data Only) */}
+            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-2 shadow-sm">
               <div className="flex items-center justify-between gap-gutter-sm">
                 <div className="flex items-baseline gap-2">
                   <span className="font-headline text-headline-md text-on-surface tabular-nums">
-                    {screenTime.permissionGranted ? formatDuration(screenTime.totalMinutes) : 'Not enabled'}
+                    {screenTime.permissionGranted ? formatDuration(screenTime.totalMinutes) : '—'}
                   </span>
                   <span className="font-label text-[11px] tracking-wider text-on-surface-variant">SCREEN TIME</span>
                 </div>
-                {screenTime.isPreview ? (
-                  <span className="rounded-full bg-surface-container-high border border-outline-variant px-2 py-0.5 font-label text-[10px] tracking-wide text-on-surface-variant">
-                    PREVIEW
-                  </span>
-                ) : !screenTime.permissionGranted ? (
-                  <button
-                    type="button"
-                    onClick={() => nativeBridge.openUsageAccessSettings()}
-                    className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-label-sm"
-                  >
-                    Enable
-                  </button>
+                {nativeBridge.isAndroidApp() ? (
+                  !screenTime.permissionGranted ? (
+                    <button
+                      type="button"
+                      onClick={() => nativeBridge.openUsageAccessSettings()}
+                      className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-label-sm"
+                    >
+                      Enable
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => nativeBridge.getScreenTime()}
+                      className="inline-flex items-center gap-1 rounded-full bg-surface-container-high border border-outline-variant px-2.5 py-0.5 font-label text-[11px] text-primary"
+                    >
+                      <span className="material-symbols-outlined text-[13px]">refresh</span>
+                      Refresh
+                    </button>
+                  )
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => nativeBridge.getScreenTime()}
-                    className="inline-flex items-center gap-1 rounded-full bg-surface-container-high border border-outline-variant px-2.5 py-0.5 font-label text-[11px] text-primary"
-                  >
-                    <span className="material-symbols-outlined text-[13px]">refresh</span>
-                    Refresh
-                  </button>
+                  <span className="font-label text-[10px] text-on-surface-variant">ANDROID APP</span>
                 )}
               </div>
 
-              {screenTime.permissionGranted && screenTime.apps.length > 0 && (
+              {screenTime.permissionGranted && screenTime.apps.length > 0 ? (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2 border-t border-outline-variant/40">
                   {screenTime.apps.map((app, i) => {
                     const max = screenTime.apps[0]?.minutes || 1;
@@ -514,7 +386,7 @@ export function TasksScreen() {
                       <div key={app.name} className="flex flex-col gap-1">
                         <div className="flex items-center justify-between text-[12px]">
                           <span className="font-body text-on-surface truncate">{app.name}</span>
-                          <span className="font-label text-[11px] text-on-surface-variant tabular-nums shrink-0 ml-1">
+                          <span className="font-label text-[11px] text-on-surface-variant tabular-nums ml-1">
                             {formatDuration(app.minutes)}
                           </span>
                         </div>
@@ -525,19 +397,19 @@ export function TasksScreen() {
                     );
                   })}
                 </div>
-              )}
-
-              {!screenTime.permissionGranted && !screenTime.isPreview && (
+              ) : (
                 <p className="font-body text-[12px] text-on-surface-variant">
-                  Allow usage access in Settings to track daily screen-on time on your phone.
+                  {nativeBridge.isAndroidApp()
+                    ? 'Allow usage access to monitor your daily screen-on time.'
+                    : 'Install the Android app to see real screen-on time.'}
                 </p>
               )}
             </section>
 
-            {/* Add Routine — Tight Single Bar */}
+            {/* Add Routine */}
             <form
               onSubmit={addRoutine}
-              className="rounded-xl bg-surface-container border border-outline-variant p-1.5 flex items-center gap-1.5 focus-within:border-primary transition-colors"
+              className="rounded-xl bg-surface-container border border-outline-variant p-1.5 flex items-center gap-1.5 focus-within:border-primary transition-colors shadow-sm"
             >
               <input
                 type="text"
@@ -553,119 +425,108 @@ export function TasksScreen() {
                 aria-label="Routine time"
                 className="w-[74px] shrink-0 rounded-lg bg-surface-container-low border border-outline-variant px-2 py-1.5 text-center font-label text-[11px] text-on-surface-variant focus:border-primary focus:ring-0"
               />
-              <button
-                type="submit"
-                className="shrink-0 rounded-lg bg-primary text-on-primary px-3.5 py-1.5 font-label text-label-sm"
-              >
+              <button type="submit" className="shrink-0 rounded-lg bg-primary text-on-primary px-3.5 py-1.5 font-label text-label-sm">
                 Add
               </button>
             </form>
 
-            {/* Routine Checklist */}
+            {/* Routine List */}
             <section className="flex flex-col gap-gutter-xs">
-              {routines.map((item) => {
-                const isEditing = editingRoutineId === item.id;
-                if (isEditing) {
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-lg bg-surface-container border border-primary/60 p-gutter-sm flex flex-col gap-gutter-xs"
-                    >
-                      <div className="flex items-center gap-gutter-xs">
-                        <input
-                          type="text"
-                          value={editRoutineTitle}
-                          onChange={(e) => setEditRoutineTitle(e.target.value)}
-                          className="flex-1 rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-body text-body-sm text-on-surface focus:border-primary focus:ring-0"
-                        />
-                        <input
-                          type="text"
-                          value={editRoutineTime}
-                          onChange={(e) => setEditRoutineTime(e.target.value)}
-                          className="w-20 rounded-md bg-surface-container-low border border-outline-variant px-2 py-1.5 font-body text-[12px] text-on-surface focus:border-primary focus:ring-0"
-                        />
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRoutines((prev) => prev.filter((r) => r.id !== item.id));
-                            setEditingRoutineId(null);
-                          }}
-                          className="font-label text-[12px] text-error hover:underline"
-                        >
-                          Delete
-                        </button>
+              {routines.length === 0 ? (
+                <div className="rounded-xl bg-surface-container border border-dashed border-outline-variant p-6 text-center">
+                  <p className="font-body text-body-sm text-on-surface-variant">No routines yet. Add one above.</p>
+                </div>
+              ) : (
+                routines.map((item) => {
+                  const isEditing = editingRoutineId === item.id;
+                  if (isEditing) {
+                    return (
+                      <div key={item.id} className="rounded-lg bg-surface-container border border-primary/60 p-gutter-sm flex flex-col gap-gutter-xs">
                         <div className="flex items-center gap-gutter-xs">
-                          <button
-                            type="button"
-                            onClick={() => setEditingRoutineId(null)}
-                            className="rounded-full bg-surface-container-high text-on-surface-variant px-3 py-1 font-label text-[12px]"
-                          >
-                            Cancel
-                          </button>
+                          <input
+                            type="text"
+                            value={editRoutineTitle}
+                            onChange={(e) => setEditRoutineTitle(e.target.value)}
+                            className="flex-1 rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-body text-body-sm text-on-surface focus:border-primary focus:ring-0"
+                          />
+                          <input
+                            type="text"
+                            value={editRoutineTime}
+                            onChange={(e) => setEditRoutineTime(e.target.value)}
+                            className="w-20 rounded-md bg-surface-container-low border border-outline-variant px-2 py-1.5 font-body text-[12px] text-on-surface focus:border-primary focus:ring-0"
+                          />
+                        </div>
+                        <div className="flex items-center justify-between">
                           <button
                             type="button"
                             onClick={() => {
-                              const t = editRoutineTitle.trim();
-                              if (!t) return;
-                              setRoutines((prev) =>
-                                prev.map((r) =>
-                                  r.id === item.id
-                                    ? { ...r, title: t, time: editRoutineTime.trim() || r.time }
-                                    : r
-                                )
-                              );
+                              setRoutines((prev) => prev.filter((r) => r.id !== item.id));
                               setEditingRoutineId(null);
                             }}
-                            className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-[12px]"
+                            className="font-label text-[12px] text-error"
                           >
-                            Save
+                            Delete
                           </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingRoutineId(null)}
+                              className="rounded-full bg-surface-container-high text-on-surface-variant px-3 py-1 font-label text-[12px]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const t = editRoutineTitle.trim();
+                                if (!t) return;
+                                setRoutines((prev) =>
+                                  prev.map((r) =>
+                                    r.id === item.id ? { ...r, title: t, time: editRoutineTime.trim() || r.time } : r
+                                  )
+                                );
+                                setEditingRoutineId(null);
+                              }}
+                              className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-[12px]"
+                            >
+                              Save
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                }
+                    );
+                  }
 
-                return (
-                  <div
-                    key={item.id}
-                    className="w-full rounded-lg bg-surface-container border border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm hover:border-primary/60 transition-colors"
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRoutines((prev) =>
-                          prev.map((r) => (r.id === item.id ? { ...r, done: !r.done } : r))
-                        )
-                      }
-                      className="flex-1 flex items-center gap-gutter-sm min-w-0 text-left"
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg bg-surface-container border border-outline-variant px-gutter-md py-gutter-sm flex items-center justify-between gap-gutter-sm shadow-sm"
                     >
-                      <span
-                        className={`inline-flex items-center justify-center w-5 h-5 rounded-full border shrink-0 ${
-                          item.done
-                            ? 'bg-primary border-primary text-on-primary'
-                            : 'border-outline text-transparent'
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRoutines((prev) =>
+                            prev.map((r) => (r.id === item.id ? { ...r, done: !r.done } : r))
+                          )
+                        }
+                        className="flex-1 flex items-center gap-gutter-sm min-w-0 text-left"
                       >
-                        <span className="material-symbols-outlined text-[14px]">check</span>
-                      </span>
-                      <div className="flex flex-col min-w-0">
                         <span
-                          className={`font-body text-body-sm truncate ${
-                            item.done ? 'line-through text-on-surface-variant' : 'text-on-surface'
+                          className={`inline-flex items-center justify-center w-5 h-5 rounded-full border shrink-0 ${
+                            item.done
+                              ? 'bg-primary border-primary text-on-primary'
+                              : 'border-outline text-transparent'
                           }`}
                         >
-                          {item.title}
+                          <span className="material-symbols-outlined text-[14px]">check</span>
                         </span>
-                        <span className="font-label text-[11px] text-on-surface-variant tabular-nums">{item.time}</span>
-                      </div>
-                    </button>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-label text-[11px] text-primary tabular-nums">
-                        {item.streak}d
-                      </span>
+                        <div className="flex flex-col min-w-0">
+                          <span className={`font-body text-body-sm truncate ${item.done ? 'line-through text-on-surface-variant' : 'text-on-surface'}`}>
+                            {item.title}
+                          </span>
+                          <span className="font-label text-[11px] text-on-surface-variant tabular-nums">{item.time}</span>
+                        </div>
+                      </button>
                       <button
                         type="button"
                         aria-label={`Edit ${item.title}`}
@@ -679,9 +540,9 @@ export function TasksScreen() {
                         <span className="material-symbols-outlined text-[16px]">edit</span>
                       </button>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              )}
             </section>
           </>
         )}
@@ -700,12 +561,7 @@ export function TasksScreen() {
                 setAlarmSongUri(URL.createObjectURL(file));
               }}
             />
-
-            {/* Set New Alarm */}
-            <form
-              onSubmit={addAlarm}
-              className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm"
-            >
+            <form onSubmit={addAlarm} className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm shadow-sm">
               <span className="font-label text-[11px] text-on-surface-variant">NEW ALARM</span>
               <div className="flex items-center gap-gutter-xs">
                 <input
@@ -722,188 +578,183 @@ export function TasksScreen() {
                   className="flex-1 rounded-lg bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0"
                 />
               </div>
-
               <div className="flex items-center justify-between gap-gutter-xs pt-1 border-t border-outline-variant/40">
                 <button
                   type="button"
                   onClick={handlePickSong}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high border border-outline-variant px-3 py-1.5 font-label text-[12px] text-on-surface hover:border-primary transition-colors min-w-0 max-w-[68%]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high border border-outline-variant px-3 py-1.5 font-label text-[12px] text-on-surface min-w-0 max-w-[68%]"
                 >
                   <span className="material-symbols-outlined text-[16px] text-primary shrink-0">music_note</span>
                   <span className="truncate">{alarmSongName}</span>
                 </button>
-                <button
-                  type="submit"
-                  className="rounded-full bg-primary text-on-primary px-4 py-1.5 font-label text-label-sm shrink-0"
-                >
+                <button type="submit" className="rounded-full bg-primary text-on-primary px-4 py-1.5 font-label text-label-sm shrink-0">
                   Set
                 </button>
               </div>
             </form>
 
-            {/* Saved Alarms List */}
             <section className="flex flex-col gap-gutter-xs">
-              {alarms.map((alarm) => {
-                const isPlaying = playingAlarmId === alarm.id;
-                return (
-                  <article
-                    key={alarm.id}
-                    className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs"
-                  >
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-headline text-headline-md text-on-surface tabular-nums">
-                          {formatTime12h(alarm.time)}
-                        </span>
-                        <span className="font-body text-body-sm text-on-surface-variant truncate">{alarm.label}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAlarms((prev) =>
-                            prev.map((a) => (a.id === alarm.id ? { ...a, enabled: !a.enabled } : a))
-                          );
-                          if (nativeBridge.isAndroidApp()) {
-                            if (alarm.enabled) {
-                              nativeBridge.cancelAlarm(alarm.id);
-                            } else {
-                              const [hStr, mStr] = alarm.time.split(':');
-                              nativeBridge.scheduleAlarm(alarm.id, Number(hStr), Number(mStr), alarm.label, alarm.songUri);
-                            }
-                          }
-                        }}
-                        className={`rounded-full px-3 py-1 font-label text-[11px] shrink-0 ${
-                          alarm.enabled
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-surface-container-high text-on-surface-variant'
-                        }`}
-                      >
-                        {alarm.enabled ? 'ON' : 'OFF'}
-                      </button>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-gutter-xs pt-1 border-t border-outline-variant/40">
-                      <span className="inline-flex items-center gap-1 font-label text-[11px] text-tertiary truncate">
-                        <span className="material-symbols-outlined text-[14px]">music_note</span>
-                        <span className="truncate">{alarm.songName}</span>
-                      </span>
-                      <div className="flex items-center gap-1 shrink-0">
+              {alarms.length === 0 ? (
+                <div className="rounded-xl bg-surface-container border border-dashed border-outline-variant p-6 text-center">
+                  <p className="font-body text-body-sm text-on-surface-variant">No alarms set yet.</p>
+                </div>
+              ) : (
+                alarms.map((alarm) => {
+                  const isPlaying = playingAlarmId === alarm.id;
+                  return (
+                    <article key={alarm.id} className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs shadow-sm">
+                      <div className="flex items-center justify-between gap-gutter-sm">
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-headline text-headline-md text-on-surface tabular-nums">
+                            {formatTime12h(alarm.time)}
+                          </span>
+                          <span className="font-body text-body-sm text-on-surface-variant truncate">{alarm.label}</span>
+                        </div>
                         <button
                           type="button"
-                          onClick={() => handleTogglePreview(alarm)}
-                          className="rounded-full bg-surface-container-high border border-outline-variant px-2.5 py-0.5 font-label text-[11px] text-on-surface"
-                        >
-                          {isPlaying ? 'Stop' : 'Play'}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Delete alarm"
                           onClick={() => {
-                            if (isPlaying) handleTogglePreview(alarm);
-                            if (nativeBridge.isAndroidApp()) nativeBridge.cancelAlarm(alarm.id);
-                            setAlarms((prev) => prev.filter((a) => a.id !== alarm.id));
+                            setAlarms((prev) =>
+                              prev.map((a) => (a.id === alarm.id ? { ...a, enabled: !a.enabled } : a))
+                            );
+                            if (nativeBridge.isAndroidApp()) {
+                              if (alarm.enabled) nativeBridge.cancelAlarm(alarm.id);
+                              else {
+                                const [hStr, mStr] = alarm.time.split(':');
+                                nativeBridge.scheduleAlarm(alarm.id, Number(hStr), Number(mStr), alarm.label, alarm.songUri);
+                              }
+                            }
                           }}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-error hover:bg-surface-container-high"
+                          className={`rounded-full px-3 py-1 font-label text-[11px] shrink-0 ${
+                            alarm.enabled ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant'
+                          }`}
                         >
-                          <span className="material-symbols-outlined text-[16px]">delete</span>
+                          {alarm.enabled ? 'ON' : 'OFF'}
                         </button>
                       </div>
-                    </div>
-                  </article>
-                );
-              })}
+                      <div className="flex items-center justify-between gap-gutter-xs pt-1 border-t border-outline-variant/40">
+                        <span className="inline-flex items-center gap-1 font-label text-[11px] text-tertiary truncate">
+                          <span className="material-symbols-outlined text-[14px]">music_note</span>
+                          <span className="truncate">{alarm.songName}</span>
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleTogglePreview(alarm)}
+                            className="rounded-full bg-surface-container-high border border-outline-variant px-2.5 py-0.5 font-label text-[11px] text-on-surface"
+                          >
+                            {isPlaying ? 'Stop' : 'Play'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Delete alarm"
+                            onClick={() => {
+                              if (isPlaying) handleTogglePreview(alarm);
+                              if (nativeBridge.isAndroidApp()) nativeBridge.cancelAlarm(alarm.id);
+                              setAlarms((prev) => prev.filter((a) => a.id !== alarm.id));
+                            }}
+                            className="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-error"
+                          >
+                            <span className="material-symbols-outlined text-[16px]">delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })
+              )}
             </section>
           </>
         )}
 
         {view === 'spending' && (
           <>
-            {/* Monthly Summary */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="font-label text-[11px] text-on-surface-variant">DECEMBER SPENDING</span>
-                <span
-                  className={`font-label text-[11px] tabular-nums ${
-                    remainingBudget >= 0 ? 'text-success' : 'text-error'
-                  }`}
+                <span className="font-label text-[11px] text-on-surface-variant">MONTHLY SPENDING</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBudgetInput(String(budget));
+                    setEditingBudget((b) => !b);
+                  }}
+                  className="font-label text-[11px] text-primary"
                 >
-                  {remainingBudget >= 0
-                    ? `₹${remainingBudget.toLocaleString('en-IN')} left`
-                    : `₹${Math.abs(remainingBudget).toLocaleString('en-IN')} over`}
-                </span>
+                  {editingBudget ? 'Cancel' : 'Edit budget'}
+                </button>
               </div>
+              {editingBudget && (
+                <div className="flex items-center gap-1 py-1">
+                  <input
+                    type="number"
+                    min="1"
+                    value={budgetInput}
+                    onChange={(e) => setBudgetInput(e.target.value)}
+                    className="flex-1 rounded-lg bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-body text-body-sm text-on-surface focus:border-primary focus:ring-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const n = Number(budgetInput);
+                      if (n > 0) setBudget(Math.round(n));
+                      setEditingBudget(false);
+                    }}
+                    className="rounded-lg bg-primary text-on-primary px-3 py-1.5 font-label text-[12px]"
+                  >
+                    Save
+                  </button>
+                </div>
+              )}
               <div className="flex items-baseline gap-2">
                 <span className="font-headline text-headline-lg text-on-surface tabular-nums">
-                  ₹{decTotal.toLocaleString('en-IN')}
+                  ₹{totalSpent.toLocaleString('en-IN')}
                 </span>
                 <span className="font-body text-body-sm text-on-surface-variant tabular-nums">
-                  / ₹{MONTHLY_BUDGET.toLocaleString('en-IN')}
+                  / ₹{budget.toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden mt-1">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    remainingBudget >= 0 ? 'bg-primary' : 'bg-error'
-                  }`}
+                  className={`h-full rounded-full transition-all duration-300 ${remainingBudget >= 0 ? 'bg-primary' : 'bg-error'}`}
                   style={{ width: `${budgetPct}%` }}
                 />
               </div>
+              <span className={`font-label text-[11px] tabular-nums ${remainingBudget >= 0 ? 'text-success' : 'text-error'}`}>
+                {remainingBudget >= 0
+                  ? `₹${remainingBudget.toLocaleString('en-IN')} remaining`
+                  : `₹${Math.abs(remainingBudget).toLocaleString('en-IN')} over budget`}
+              </span>
             </section>
 
-            {/* 6-Month Bar Chart */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between">
-                <span className="font-label text-[11px] text-on-surface-variant">6-MONTH TREND</span>
-                <span className="inline-flex items-center rounded-full bg-primary-container text-on-primary-container px-2.5 py-0.5 font-label text-[11px] tabular-nums">
-                  {selectedMonth} · ₹{selectedMonthAmt.toLocaleString('en-IN')}
-                </span>
-              </div>
-              <div className="grid grid-cols-6 gap-2 items-end h-32 pt-1">
-                {allMonths.map((m) => {
-                  const pct = Math.max(14, Math.round((m.amount / maxMonthAmt) * 100));
-                  const active = m.month === selectedMonth;
-                  const shortAmt = `${(m.amount / 1000).toFixed(1)}k`;
-                  return (
-                    <button
-                      key={m.month}
-                      type="button"
-                      onClick={() => setSelectedMonth(m.month)}
-                      className="flex flex-col items-center gap-1 h-full justify-end"
-                    >
-                      <span
-                        className={`font-label text-[10px] tabular-nums ${
-                          active ? 'text-primary font-semibold' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {shortAmt}
-                      </span>
-                      <div className="w-5 flex-1 flex items-end bg-surface-container-highest/55 rounded-full overflow-hidden">
-                        <div
-                          className={`w-full rounded-full transition-all duration-300 ${
-                            active ? 'bg-primary' : 'bg-tertiary/65 hover:bg-tertiary'
-                          }`}
-                          style={{ height: `${pct}%` }}
-                        />
-                      </div>
-                      <span
-                        className={`font-label text-[11px] ${
-                          active ? 'text-primary font-semibold' : 'text-on-surface-variant'
-                        }`}
-                      >
-                        {m.month}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+            <form onSubmit={addExpense} className="rounded-xl bg-surface-container border border-outline-variant p-1.5 flex items-center gap-1.5 shadow-sm">
+              <input
+                type="number"
+                min="1"
+                value={expAmount}
+                onChange={(e) => setExpAmount(e.target.value)}
+                placeholder="₹ Amount"
+                className="flex-1 min-w-0 bg-transparent border-0 px-2.5 py-1.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:ring-0"
+              />
+              <select
+                value={expCategory}
+                onChange={(e) => setExpCategory(e.target.value as ExpenseItem['category'])}
+                className="rounded-lg bg-surface-container-low border border-outline-variant px-2 py-1.5 font-label text-[11px] text-on-surface focus:border-primary focus:ring-0"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="shrink-0 rounded-lg bg-primary text-on-primary px-3.5 py-1.5 font-label text-label-sm">
+                Add
+              </button>
+            </form>
 
-            {/* Category Breakdown */}
-            <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
-              <span className="font-label text-[11px] text-on-surface-variant">BY CATEGORY</span>
-              <div className="flex flex-col gap-2">
+            {categoryTotals.length > 0 ? (
+              <section className="rounded-xl bg-surface-container border border-outline-variant p-gutter-md flex flex-col gap-2 shadow-sm">
+                <span className="font-label text-[11px] text-on-surface-variant">BY CATEGORY</span>
                 {categoryTotals.map((cat) => {
-                  const share = decTotal ? Math.round((cat.total / decTotal) * 100) : 0;
+                  const share = totalSpent ? Math.round((cat.total / totalSpent) * 100) : 0;
                   return (
                     <div key={cat.category} className="flex flex-col gap-1">
                       <div className="flex items-center justify-between text-[13px]">
@@ -913,199 +764,183 @@ export function TasksScreen() {
                         </span>
                       </div>
                       <div className="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${CATEGORY_COLORS[cat.category]}`}
-                          style={{ width: `${share}%` }}
-                        />
+                        <div className={`h-full rounded-full ${CATEGORY_COLORS[cat.category]}`} style={{ width: `${share}%` }} />
                       </div>
                     </div>
                   );
                 })}
+              </section>
+            ) : (
+              <div className="rounded-xl bg-surface-container border border-dashed border-outline-variant p-6 text-center">
+                <p className="font-body text-body-sm text-on-surface-variant">No expenses recorded yet.</p>
               </div>
-            </section>
+            )}
 
-            {/* Quick Add Expense */}
-            <form onSubmit={addExpense} className="flex items-center gap-gutter-xs">
-              <input
-                type="number"
-                min="1"
-                value={expAmount}
-                onChange={(e) => setExpAmount(e.target.value)}
-                placeholder="₹ Amount"
-                className="flex-1 rounded-lg bg-surface-container border border-outline-variant px-3 py-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-0"
-              />
-              <select
-                value={expCategory}
-                onChange={(e) => setExpCategory(e.target.value as ExpenseItem['category'])}
-                className="rounded-lg bg-surface-container border border-outline-variant px-2 py-2 font-body text-[12px] text-on-surface focus:border-primary focus:ring-0"
-              >
-                {(['Food', 'Travel', 'Bills', 'Shopping', 'Other'] as const).map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
+            {expenses.length > 0 && (
+              <section className="flex flex-col gap-1">
+                {expenses.map((exp) => (
+                  <div key={exp.id} className="rounded-lg bg-surface-container border border-outline-variant px-3 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-2 h-2 rounded-full ${CATEGORY_COLORS[exp.category]}`} />
+                      <span className="font-body text-body-sm text-on-surface">{exp.category}</span>
+                      <span className="font-label text-[11px] text-on-surface-variant">{exp.date}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-label text-body-sm text-on-surface tabular-nums">₹{exp.amount.toLocaleString('en-IN')}</span>
+                      <button
+                        type="button"
+                        aria-label="Delete expense"
+                        onClick={() => setExpenses((prev) => prev.filter((x) => x.id !== exp.id))}
+                        className="text-on-surface-variant hover:text-error"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">close</span>
+                      </button>
+                    </div>
+                  </div>
                 ))}
-              </select>
-              <button type="submit" className="rounded-lg bg-primary text-on-primary px-3 py-2 font-label text-label-sm">
-                Add
-              </button>
-            </form>
+              </section>
+            )}
           </>
         )}
 
         {view === 'tasks' && (
           <>
-            <section className="rounded-lg bg-surface-container-lowest border border-outline-variant p-gutter-sm flex items-center gap-gutter-sm">
-              <div className="relative w-12 h-12 shrink-0 rounded-DEFAULT bg-background overflow-hidden">
-                <MiniParticleAvatar />
+            <form onSubmit={addTask} className="rounded-xl bg-surface-container border border-outline-variant p-gutter-sm flex flex-col gap-1.5 shadow-sm">
+              <input
+                type="text"
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                placeholder="Add a task..."
+                className="w-full bg-transparent border-0 p-1 font-title text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0"
+              />
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={newTaskDesc}
+                  onChange={(e) => setNewTaskDesc(e.target.value)}
+                  placeholder="Optional details..."
+                  className="flex-1 bg-transparent border-0 p-1 font-body text-body-sm text-on-surface-variant placeholder:text-on-surface-variant/70 focus:ring-0"
+                />
+                <button type="submit" className="rounded-full bg-primary text-on-primary px-4 py-1 font-label text-label-sm">
+                  Add
+                </button>
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between">
-                  <span className="font-title text-body-sm font-semibold text-on-surface">Today’s list</span>
-                  <span className="font-label text-[11px] text-primary">ACTIVE</span>
+            </form>
+
+            <section className="flex flex-col gap-gutter-xs">
+              {tasks.length === 0 ? (
+                <div className="rounded-xl bg-surface-container border border-dashed border-outline-variant p-6 text-center">
+                  <p className="font-body text-body-sm text-on-surface-variant">No tasks yet. Add one above.</p>
                 </div>
-                <p className="font-body text-[12px] text-on-surface-variant truncate">
-                  Tracking receipts and your 2:00 PM slot.
-                </p>
-              </div>
-            </section>
+              ) : (
+                tasks.map((task) => {
+                  const isEditing = editingTaskId === task.id;
+                  if (isEditing) {
+                    return (
+                      <article key={task.id} className="rounded-lg bg-surface-container border border-primary/60 p-gutter-md flex flex-col gap-gutter-xs">
+                        <input
+                          type="text"
+                          value={editTaskTitle}
+                          onChange={(e) => setEditTaskTitle(e.target.value)}
+                          className="w-full rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-title text-body-md text-on-surface focus:border-primary focus:ring-0"
+                        />
+                        <input
+                          type="text"
+                          value={editTaskDesc}
+                          onChange={(e) => setEditTaskDesc(e.target.value)}
+                          className="w-full rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-body text-body-sm text-on-surface-variant focus:border-primary focus:ring-0"
+                        />
+                        <div className="flex items-center justify-between pt-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTasks((prev) => prev.filter((x) => x.id !== task.id));
+                              setEditingTaskId(null);
+                            }}
+                            className="font-label text-[12px] text-error"
+                          >
+                            Delete
+                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingTaskId(null)}
+                              className="rounded-full bg-surface-container-high text-on-surface-variant px-3 py-1 font-label text-[12px]"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const t = editTaskTitle.trim();
+                                if (!t) return;
+                                setTasks((prev) =>
+                                  prev.map((item) =>
+                                    item.id === task.id ? { ...item, title: t, description: editTaskDesc.trim() } : item
+                                  )
+                                );
+                                setEditingTaskId(null);
+                              }}
+                              className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-[12px]"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  }
 
-            <div className="flex items-center gap-gutter-xs overflow-x-auto no-scrollbar">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'approval', label: 'To confirm' },
-                { id: 'running', label: 'In progress' },
-                { id: 'done', label: 'Done' },
-              ].map((tab) => {
-                const active = filter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFilter(tab.id as 'all' | TaskStatus)}
-                    className={
-                      active
-                        ? 'shrink-0 rounded-full bg-surface-container-highest border border-primary text-primary px-3 py-1 font-label text-label-sm'
-                        : 'shrink-0 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant px-3 py-1 font-label text-label-sm'
-                    }
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <section className="flex flex-col gap-gutter-sm">
-              {visibleTasks.map((task) => {
-                const isEditing = editingTaskId === task.id;
-                if (isEditing) {
                   return (
                     <article
                       key={task.id}
-                      className="rounded-lg bg-surface-container border border-primary/60 p-gutter-md flex flex-col gap-gutter-xs"
+                      className="rounded-lg bg-surface-container border border-outline-variant p-gutter-md flex items-start justify-between gap-2 shadow-sm"
                     >
-                      <input
-                        type="text"
-                        value={editTaskTitle}
-                        onChange={(e) => setEditTaskTitle(e.target.value)}
-                        className="w-full rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-title text-body-md text-on-surface focus:border-primary focus:ring-0"
-                      />
-                      <input
-                        type="text"
-                        value={editTaskDesc}
-                        onChange={(e) => setEditTaskDesc(e.target.value)}
-                        className="w-full rounded-md bg-surface-container-low border border-outline-variant px-2.5 py-1.5 font-body text-body-sm text-on-surface-variant focus:border-primary focus:ring-0"
-                      />
-                      <div className="flex items-center justify-end gap-gutter-xs pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setEditingTaskId(null)}
-                          className="rounded-full bg-surface-container-high text-on-surface-variant px-3 py-1 font-label text-[12px]"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setTasks((prev) =>
+                            prev.map((t) =>
+                              t.id === task.id ? { ...t, status: t.status === 'done' ? 'open' : 'done' } : t
+                            )
+                          )
+                        }
+                        className="flex-1 flex items-start gap-2.5 text-left min-w-0"
+                      >
+                        <span
+                          className={`mt-0.5 inline-flex items-center justify-center w-5 h-5 rounded-full border shrink-0 ${
+                            task.status === 'done'
+                              ? 'bg-primary border-primary text-on-primary'
+                              : 'border-outline text-transparent'
+                          }`}
                         >
-                          Cancel
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const t = editTaskTitle.trim();
-                            if (!t) return;
-                            setTasks((prev) =>
-                              prev.map((item) =>
-                                item.id === task.id
-                                  ? { ...item, title: t, description: editTaskDesc.trim() }
-                                  : item
-                              )
-                            );
-                            setEditingTaskId(null);
-                          }}
-                          className="rounded-full bg-primary text-on-primary px-3 py-1 font-label text-[12px]"
-                        >
-                          Save
-                        </button>
-                      </div>
+                          <span className="material-symbols-outlined text-[14px]">check</span>
+                        </span>
+                        <div className="flex flex-col min-w-0">
+                          <span className={`font-title text-body-md font-semibold ${task.status === 'done' ? 'line-through text-on-surface-variant' : 'text-on-surface'}`}>
+                            {task.title}
+                          </span>
+                          {task.description && (
+                            <span className="font-body text-body-sm text-on-surface-variant">{task.description}</span>
+                          )}
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Edit ${task.title}`}
+                        onClick={() => {
+                          setEditingTaskId(task.id);
+                          setEditTaskTitle(task.title);
+                          setEditTaskDesc(task.description);
+                        }}
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">edit</span>
+                      </button>
                     </article>
                   );
-                }
-
-                return (
-                  <article
-                    key={task.id}
-                    className={`rounded-lg ${
-                      task.status === 'done' ? 'bg-surface-container-low' : 'bg-surface-container'
-                    } border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs`}
-                  >
-                    <header className="flex items-center justify-between gap-gutter-sm">
-                      <h3 className="font-title text-body-md font-semibold text-on-surface">{task.title}</h3>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <span className={`font-label text-[11px] ${task.badgeColor}`}>{task.badge}</span>
-                        <button
-                          type="button"
-                          aria-label={`Edit ${task.title}`}
-                          onClick={() => {
-                            setEditingTaskId(task.id);
-                            setEditTaskTitle(task.title);
-                            setEditTaskDesc(task.description);
-                          }}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">edit</span>
-                        </button>
-                      </div>
-                    </header>
-                    <p className="font-body text-body-sm text-on-surface-variant text-pretty">{task.description}</p>
-                    {typeof task.progress === 'number' && (
-                      <div className="w-full h-1.5 rounded-full bg-surface-container-highest overflow-hidden mt-1">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${task.progress}%` }} />
-                      </div>
-                    )}
-                    {task.status === 'approval' && (
-                      <footer className="flex items-center gap-gutter-xs pt-gutter-xs">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setTasks((prev) =>
-                              prev.map((t) =>
-                                t.id === task.id
-                                  ? { ...t, status: 'done', badge: 'CONFIRMED', badgeColor: 'text-success' }
-                                  : t
-                              )
-                            )
-                          }
-                          className="rounded-full bg-primary text-on-primary px-4 py-1.5 font-label text-label-sm"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setTasks((prev) => prev.filter((t) => t.id !== task.id))}
-                          className="rounded-full bg-surface-container-high text-on-surface px-4 py-1.5 font-label text-label-sm"
-                        >
-                          Dismiss
-                        </button>
-                      </footer>
-                    )}
-                  </article>
-                );
-              })}
+                })
+              )}
             </section>
           </>
         )}

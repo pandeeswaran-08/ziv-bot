@@ -1,1 +1,0 @@
-var e=`https://ziv-bot.onrender.com`.replace(/\/$/,``);export{e as t};
